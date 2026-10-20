@@ -1,0 +1,308 @@
+<!-- serves: REQ-001, REQ-002 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>HabitTribe - Student Sign In</title>
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #f5f7fb;
+      color: #1e293b;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      padding: 38px;
+      border: 1px solid #e5eaf2;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 12px 40px rgb(15 23 42 / 7%);
+    }
+
+    .brand {
+      display: inline-block;
+      margin: 0 0 36px;
+      color: #4f46e5;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.7px;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      width: 35px;
+      height: 35px;
+      align-items: center;
+      justify-content: center;
+      margin-right: 8px;
+      border-radius: 11px;
+      background: #4f46e5;
+      color: #fff;
+      vertical-align: middle;
+      font-size: 18px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      letter-spacing: -0.8px;
+    }
+
+    .description {
+      margin: 13px 0 28px;
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .feature-list {
+      display: grid;
+      gap: 12px;
+      margin: 0 0 28px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #475569;
+      font-size: 13px;
+    }
+
+    .feature-icon {
+      display: inline-flex;
+      width: 25px;
+      height: 25px;
+      flex: 0 0 25px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 9px;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-height: 49px;
+      padding: 13px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      outline: none;
+      background: #fff;
+      color: #1e293b;
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgb(99 102 241 / 14%);
+    }
+
+    input[aria-invalid="true"] {
+      border-color: #dc2626;
+    }
+
+    .field-hint {
+      margin: 8px 0 0;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .error-message {
+      display: none;
+      margin: 8px 0 0;
+      color: #dc2626;
+      font-size: 12px;
+    }
+
+    .submit-button {
+      width: 100%;
+      min-height: 49px;
+      border: 0;
+      border-radius: 11px;
+      background: #4f46e5;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .submit-button:hover {
+      background: #4338ca;
+      transform: translateY(-1px);
+    }
+
+    .submit-button:focus-visible {
+      outline: 3px solid #a5b4fc;
+      outline-offset: 3px;
+    }
+
+    .privacy-note {
+      margin: 20px 0 0;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .footer {
+      margin: 28px 0 0;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      color: #94a3b8;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 27px 22px;
+      }
+
+      h1 {
+        font-size: 27px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">H</span>HabitTribe
+    </div>
+
+    <p class="eyebrow">Your growth starts here</p>
+    <h1>Welcome back</h1>
+
+    <p class="description">
+      Build better habits, stay consistent, and track your progress with your student community.
+    </p>
+
+    <ul class="feature-list">
+      <li>
+        <span class="feature-icon" aria-hidden="true">✓</span>
+        Track your daily habits and streaks
+      </li>
+      <li>
+        <span class="feature-icon" aria-hidden="true">↗</span>
+        Monitor your personal progress
+      </li>
+      <li>
+        <span class="feature-icon" aria-hidden="true">◎</span>
+        Stay focused on your goals
+      </li>
+    </ul>
+
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="studentEmail">Student email address</label>
+        <input
+          id="studentEmail"
+          name="email"
+          type="email"
+          autocomplete="email"
+          placeholder="student@atlas.edu.tr"
+          value="ahmet@atlas.edu.tr"
+          maxlength="254"
+          required
+          aria-describedby="emailHint emailError"
+          aria-invalid="false"
+        >
+
+        <p class="field-hint" id="emailHint">
+          Use your university email address to continue.
+        </p>
+
+        <p class="error-message" id="emailError" role="alert">
+          Please enter a valid email address.
+        </p>
+      </div>
+
+      <button class="submit-button" type="submit">
+        Send Verification Code
+      </button>
+    </form>
+
+    <p class="privacy-note">
+      For this project demo, the next page uses a fixed verification code. No email is sent by this static page.
+    </p>
+
+    <p class="footer">
+      HabitTribe · Small steps. Lasting habits.
+    </p>
+  </main>
+
+  <script>
+    const loginForm = document.getElementById("loginForm");
+    const studentEmail = document.getElementById("studentEmail");
+    const emailError = document.getElementById("emailError");
+
+    studentEmail.addEventListener("input", () => {
+      studentEmail.setAttribute("aria-invalid", "false");
+      emailError.style.display = "none";
+    });
+
+    loginForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const email = studentEmail.value.trim();
+
+      if (!studentEmail.validity.valid || email.length === 0) {
+        studentEmail.setAttribute("aria-invalid", "true");
+        emailError.style.display = "block";
+        studentEmail.focus();
+        return;
+      }
+
+      sessionStorage.setItem("habittribe_email", email);
+      window.location.href = "code.html";
+    });
+  </script>
+</body>
+</html>

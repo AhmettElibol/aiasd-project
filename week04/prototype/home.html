@@ -1,0 +1,598 @@
+<!-- serves: REQ-001, REQ-002 -->
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HabitTribe - Ana Sayfa & Dashboard</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: rgba(22, 30, 46, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #6366f1;
+      --primary-glow: rgba(99, 102, 241, 0.35);
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: #090d16;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Top Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--primary), #818cf8);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .brand-title h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      padding: 8px 16px;
+      border-radius: 30px;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      color: #000;
+      font-weight: bold;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .user-id {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Navigation Bar */
+    nav {
+      display: flex;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      margin-bottom: 28px;
+      overflow-x: auto;
+    }
+
+    nav a {
+      flex: 1;
+      text-align: center;
+      padding: 12px 16px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 8px;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    nav a:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    nav a.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 15px var(--primary-glow);
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .metric-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .metric-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .metric-sub {
+      font-size: 12px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Main Section Layout */
+    .dashboard-content {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .section-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    /* Progress Banner */
+    .progress-banner {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(16, 185, 129, 0.15));
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar-bg {
+      background: rgba(255, 255, 255, 0.1);
+      height: 10px;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      height: 100%;
+      width: 75%;
+      border-radius: 20px;
+      transition: width 0.4s ease;
+    }
+
+    /* Habit Item List */
+    .habit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .habit-card {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--card-border);
+      padding: 16px 20px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.2s;
+    }
+
+    .habit-card:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .habit-details {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .habit-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .habit-name {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-code { background: rgba(139, 92, 246, 0.2); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .badge-study { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-health { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+    .habit-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Buttons */
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: #4f46e5;
+      box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    .btn-check {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-check:hover {
+      background: var(--accent);
+      color: #000;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .btn-check.done {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      border-color: transparent;
+      cursor: default;
+    }
+
+    /* Right Sidebar Widget: Tribe Feed */
+    .tribe-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .tribe-member {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .tribe-member:last-child {
+      border-bottom: none;
+    }
+
+    .member-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .member-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .member-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .member-status {
+      font-size: 11px;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-logo">🔥</div>
+        <div class="brand-title">
+          <h1>HabitTribe</h1>
+          <span>Google Play Release Prototype</span>
+        </div>
+      </div>
+
+      <div class="user-profile">
+        <div class="avatar">A</div>
+        <div class="user-info">
+          <span class="user-name">Ahmet</span>
+          <span class="user-id">ID: 220504024</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav>
+      <a href="home.html" class="active">Dashboard</a>
+      <a href="habits.html">Habit List</a>
+      <a href="add_habit.html">Add New Habit</a>
+      <a href="stats.html">Statistics</a>
+      <a href="profile.html">Profile & Tribe</a>
+    </nav>
+
+    <!-- Metrics Summary -->
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-header">
+          <span>Active Streak</span>
+          <span>🔥</span>
+        </div>
+        <div class="metric-value">12 Gün</div>
+        <div class="metric-sub">↑ Rekora 3 gün kaldı</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-header">
+          <span>Bugün Tamamlanan</span>
+          <span>🎯</span>
+        </div>
+        <div class="metric-value" id="completion-counter">3 / 4</div>
+        <div class="metric-sub">Tamamlanma oranı %75</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-header">
+          <span>Tribe Sıralaması</span>
+          <span>👑</span>
+        </div>
+        <div class="metric-value">#1</div>
+        <div class="metric-sub">Grup Lideri (220504024)</div>
+      </div>
+    </section>
+
+    <!-- Dashboard Main Area -->
+    <div class="dashboard-content">
+      
+      <!-- Left Column: Today's Tasks -->
+      <section>
+        <div class="progress-banner">
+          <div class="progress-info">
+            <span style="font-weight: 600;">Günlük Genel İlerleme</span>
+            <span style="font-weight: 700; color: var(--accent);" id="progress-text">%75</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-bar" style="width: 75%;"></div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Bugünün Alışkanlıkları</h2>
+          <a href="add_habit.html" class="btn">+ Yeni Ekle</a>
+        </div>
+
+        <div class="habit-list">
+          <div class="habit-card">
+            <div class="habit-details">
+              <div class="habit-title-row">
+                <span class="habit-name">30 Dk Algoritma / Kodlama</span>
+                <span class="badge badge-code">Kodlama</span>
+              </div>
+              <span class="habit-meta">Hedef: Her Gün | Streak: 12 Gün</span>
+            </div>
+            <button class="btn btn-check done" disabled>Tamamlandı ✓</button>
+          </div>
+
+          <div class="habit-card">
+            <div class="habit-details">
+              <div class="habit-title-row">
+                <span class="habit-name">15 Sayfa Teknik Kitap Okuma</span>
+                <span class="badge badge-study">Ders</span>
+              </div>
+              <span class="habit-meta">Hedef: Her Gün | Streak: 5 Gün</span>
+            </div>
+            <button class="btn btn-check" onclick="completeHabit(this)">Tamamla ✓</button>
+          </div>
+
+          <div class="habit-card">
+            <div class="habit-details">
+              <div class="habit-title-row">
+                <span class="habit-name">2.5 Litre Su Tüketimi</span>
+                <span class="badge badge-health">Sağlık</span>
+              </div>
+              <span class="habit-meta">Hedef: Her Gün | Streak: 8 Gün</span>
+            </div>
+            <button class="btn btn-check done" disabled>Tamamlandı ✓</button>
+          </div>
+
+          <div class="habit-card">
+            <div class="habit-details">
+              <div class="habit-title-row">
+                <span class="habit-name">Sabah Yürüyüşü (3 km)</span>
+                <span class="badge badge-health">Sağlık</span>
+              </div>
+              <span class="habit-meta">Hedef: Pazartesi, Çarşamba, Cuma</span>
+            </div>
+            <button class="btn btn-check done" disabled>Tamamlandı ✓</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Tribe Status -->
+      <aside>
+        <div class="tribe-card">
+          <div class="section-header" style="margin-bottom: 12px;">
+            <h2 style="font-size: 15px;">Grup Üyeleri (Tribe)</h2>
+          </div>
+
+          <div class="tribe-member">
+            <div class="member-info">
+              <div class="member-avatar">23</div>
+              <div>
+                <div class="member-name">230508016</div>
+                <div class="member-status">3/3 Tamamladı 🔥</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tribe-member">
+            <div class="member-info">
+              <div class="member-avatar">22</div>
+              <div>
+                <div class="member-name">220504010</div>
+                <div class="member-status">2/3 Tamamladı</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tribe-member">
+            <div class="member-info">
+              <div class="member-avatar">22</div>
+              <div>
+                <div class="member-name">220504011</div>
+                <div class="member-status">1/3 Tamamladı</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <script>
+    function completeHabit(btn) {
+      btn.innerText = "Tamamlandı ✓";
+      btn.classList.add("done");
+      btn.disabled = true;
+
+      // Update metrics dynamically
+      document.getElementById("completion-counter").innerText = "4 / 4";
+      document.getElementById("progress-text").innerText = "%100";
+      document.getElementById("progress-bar").style.width = "100%";
+    }
+  </script>
+</body>
+</html>

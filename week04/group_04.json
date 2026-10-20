@@ -1,0 +1,11 @@
+﻿[
+  {
+    "student_id": "220504024",
+    "number": "220504024",
+    "role": "collaborator",
+    "what": "Having a clear cancel link on the add habit page makes navigating back to dashboard much easier.",
+    "quote": "Having a clear cancel link on the add habit page makes navigating back to dashboard much easier.",
+    "accepted": true,
+    "why": "This feedback improves user navigation flow so we accepted and kept the cancel link."
+  }
+]

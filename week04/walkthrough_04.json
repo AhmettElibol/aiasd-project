@@ -1,0 +1,34 @@
+[
+  {
+    "round": 1,
+    "tc_id": "TC-001-01",
+    "tc": "TC-001-01",
+    "tester": "220504024",
+    "result": "pass",
+    "note": "Login process worked seamlessly and navigated to verification page."
+  },
+  {
+    "round": 1,
+    "tc_id": "TC-001-02",
+    "tc": "TC-001-02",
+    "tester": "220504024",
+    "result": "pass",
+    "note": "Entering invalid code displayed the error message as expected."
+  },
+  {
+    "round": 1,
+    "tc_id": "TC-002-01",
+    "tc": "TC-002-01",
+    "tester": "220504024",
+    "result": "pass",
+    "note": "Completing a habit updated the streak count and status as expected."
+  },
+  {
+    "round": 1,
+    "tc_id": "TC-008-01",
+    "tc": "TC-008-01",
+    "tester": "220504024",
+    "result": "pass",
+    "note": "Adding a new habit completed successfully without errors."
+  }
+]
