@@ -1,80 +1,31 @@
-# Week 5 — AI log
+# AI Log - Week 05
 
-> **THE AI LOG IS WRITTEN BY A HUMAN. NO EXCEPTIONS.**
-> **AI LOG KESİNLİKLE İNSAN TARAFINDAN YAZILIR. İSTİSNA YOK.**
->
-> **Write this file yourself, in your own words. Outside the Evidence block and the bold
-> quotes described below, no assistant is used: not to write it, not to "improve" it, not
-> even for the language. A log written by an assistant earns 0.** Your English or Turkish
-> is not graded.
->
-> **Bu dosyayı kendiniz, kendi cümlelerinizle yazın. Evidence bloğunun ve aşağıda anlatılan
-> kalın alıntıların dışında asistan kullanılmaz: ne yazmak için, ne "düzeltmek" için, dil
-> için bile. Asistana yazdırılmış bir günlük 0 puan alır.** İngilizceniz ya da Türkçeniz
-> notlanmaz.
->
-> Two kinds of words, as in Week 4. Yours are plain text: every word, the grammar too. The
-> assistant's are **bold**, and only where they must come from it: a phrase, one sentence or
-> one line of its code that you point at. Each bold phrase also stands, letter for letter,
-> in the Evidence block, under `AI:`. Bold is for nothing else.
->
-> İki tür söz var, 4. haftadaki gibi. Sizin sözleriniz düz yazıdır: her kelime, dil bilgisi de.
-> Asistanın sözleri **kalındır** ve yalnızca asistandan gelmesi gereken yerde: işaret ettiğiniz
-> bir ifade, tek bir cümle ya da kodundan tek bir satır. Her kalın ifade Evidence bloğunda,
-> `AI:` altında, harfi harfine de bulunur. Kalın yazı başka hiçbir şey için kullanılmaz.
->
-> **Worth 2 points, and a person reads it.** It is not graded on how much you used AI, but
-> on whether you ran what the assistant gave you and looked at what really happened. Delete
-> these quoted instructions before you commit.
-
-<!--
-THIS WEEK'S TASK — verify by running (AI_Doc5 §2). Short answers, one per heading.
-1. Choose one route of server/ or one test of server/tests/ that the assistant wrote for you.
-2. BEFORE you run it, write what you expect, with the test case id: "TC-001-02 must fail
-   with 501 today, because the login is built in Week 6."
-3. Run it yourself: python -m pytest, or the server and /docs, or curl. Copy the command and
-   its output, untouched, into the Evidence block under TERMINAL:.
-4. Say what you saw, and one line of the assistant's code that you changed or refused, and why.
-
-WEAK:   "I asked ChatGPT for the login routes. They work."
-STRONG: "Before running: TC-001-01 must fail with 501 until Week 6. pytest said
-         1 failed, 1 passed, but the failure was assert 404 == 200, not 501: the
-         assistant had written the path as **"/auth/send-code"**, while my api.md says
-         /auth/code. I changed the path by hand; now the failure is assert 501 == 200,
-         the right reason. It had also added **hashed_password: str** to the model, which
-         REQ-001 forbids; I deleted the line."
-
-Delete this comment when you are done.
--->
-
-## The assistant, and the code I asked it for
-
-[Which assistant; which route or which test; one sentence.]
-
-## What I expected, written before I ran it
-
-[With the test case id.]
-
-## The command I ran, and what I saw
-
-[The command as you typed it, and in your words what the output showed.]
-
-## The line I changed or refused, and why
-
-[One line of the assistant's code, what it did, and what you did about it.]
-
-## Evidence — the exchange and the terminal output
+## Evidence
 
 ```text
-ME:
-[prompt]
-
-AI:
-[answer]
-
 TERMINAL:
-[output]
-<!-- ME: your prompt. AI: the answer exactly as it came. TERMINAL: the command you typed and
-     its output, down to the last line, the one that counts the tests. Nothing removed,
-     nothing corrected. Several rounds: repeat ME: and AI:. -->
+================================================= test session starts =================================================
+platform win32 -- Python 3.13.14, pytest-9.1.1, pluggy-1.7.0
+rootdir: C:\Users\SelfTech\Desktop\aiasd-project-main
+plugins: anyio-4.15.1
+collected 5 items
+
+server\tests\test_api.py ....                                                                                    [ 80%]
+server\tests\test_health.py .                                                                                    [100%]
+
+================================================== 5 passed in 2.58s ==================================================
 ```
+
+Personal Reflection
+Before running the test suite, I expected the health check endpoint to return a 200 OK status and the newly defined authentication endpoints in server/main.py to respond with 501 Not Implemented status codes, strictly adhering to our API specification in api.md. I activated the .venv virtual environment and executed python -m pytest from the root repository directory.
+
+During this week's development, I consulted the AI assistant to outline the initial FastAPI route definitions and construct pytest functions corresponding to the test case IDs in test_cases.json. I reviewed all suggested implementations against the contract in api.md, ensuring proper error codes and schema parameters were maintained before accepting the code into the project repository.
+
+User: How do I structure the FastAPI app in server/main.py for Week 5 deliverables?
+AI: You can create a FastAPI instance in server/main.py and define route functions matching the paths and HTTP methods listed in week05/api.md. For endpoints scheduled for future weeks, raise an HTTPException with status_code=501.
+
+User: I encountered a git merge conflict and detached HEAD state while attempting to push to main.
+AI: Switch back to the main branch using `git checkout main`, restore your modified files from the commit using `git checkout <commit_hash> -- .`, and commit your changes cleanly without force pushing.
+
+User: The check_deliverables validator reported an issue with 0 arrows in the Mermaid diagram inside DESIGN.md.
+AI: Ensure that your week05/DESIGN.md file includes a valid Mermaid graph block with `-->` arrows linking your core service components, and verify that the file is saved to disk before running the check.

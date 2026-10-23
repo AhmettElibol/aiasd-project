@@ -1,21 +1,21 @@
-# Design — HabitTribe
+# Architecture Design - Week 05
 
 ## Components
 
-| Component | What it does | REQ |
+| Component | What it does | REQ IDs |
 |---|---|---|
-| Server: login | Sends a 6-digit verification code to an e-mail address, checks it and issues an access token | REQ-001 |
-| Server: habits | Manages habit creation, habit listing, and daily check-in completion records | REQ-002, REQ-003 |
-| Server: analytics | Calculates current habit streaks, total completion stats, and user progress summaries | REQ-004 |
-| Web client | Renders user interface screens for authentication, habit management, check-ins, and statistics | REQ-001, REQ-002, REQ-003, REQ-004, REQ-005 |
-| E-mail sender | Delivers one-time passcodes and habit reminder notifications to student e-mail addresses | REQ-001, REQ-005 |
+| Web client | Displays login, verification, and habit management screens to users. | REQ-001, REQ-002, REQ-003, REQ-006 |
+| Auth service | Sends a 4-digit verification code by email, verifies the code, and issues an authentication token. | REQ-001 |
+| Habits service | Creates habits, lists a user's habits, and tracks habit completion. | REQ-002, REQ-003 |
+| Database | Stores user records, authentication data, habits, and habit completion records. | REQ-002, REQ-004 |
 
-## Architecture
+## Architecture Diagram
 
 ```mermaid
-flowchart LR
-    web[Web client] --> login[Server: login]
-    web --> habits[Server: habits]
-    web --> analytics[Server: analytics]
-    login --> mail[E-mail sender]
-    habits --> analytics
+graph TD
+    Client[Web client] --> API[FastAPI App]
+    API --> Auth[Auth service]
+    API --> Habits[Habits service]
+    Auth --> DB[(Database)]
+    Habits --> DB
+```
