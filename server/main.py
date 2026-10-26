@@ -1,22 +1,14 @@
 from fastapi import FastAPI, HTTPException
+from server.course_login import router as course_login_router
 
 app = FastAPI(title="HabitTribe API")
+
+# Dersin hazır giriş sistemini uygulamaya bağlıyoruz
+app.include_router(course_login_router)
 
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
-
-@app.post("/auth/code")
-def request_code(data: dict = None):
-    if not data or "email" not in data:
-        raise HTTPException(status_code=400, detail="invalid email format")
-    return {"sent": True}
-
-@app.post("/auth/login")
-def login(data: dict = None):
-    if not data or data.get("code") != "123456":
-        raise HTTPException(status_code=401, detail="invalid or expired code")
-    return {"token": "token_abc123"}
 
 @app.post("/habits", status_code=201)
 def create_habit(data: dict = None):
