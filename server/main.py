@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from server.course_login import router as course_login_router
 
 app = FastAPI(title="HabitTribe API")
@@ -29,3 +30,6 @@ def get_stats():
 @app.post("/reminders", status_code=201)
 def set_reminder(data: dict = None):
     return {"status": "scheduled"}
+
+# Kök dizindeki web/ klasörünü frontend sayfalarını sunmak üzere bağlıyoruz
+app.mount("/", StaticFiles(directory="web", html=True), name="web")

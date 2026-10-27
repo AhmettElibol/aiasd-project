@@ -12,6 +12,21 @@
   ],
   "week": 6,
   "members": [
-    { "student_id": "", "role": "attacker", "tried": "", "happened": "", "accepted": null, "why": "" }
+    {
+      "student_id": "220504045",
+      "role": "attacker",
+      "tried": "Tried sending an empty JSON payload to the POST /habits endpoint without a title field.",
+      "happened": "The server correctly validated the body and returned a 422 Unprocessable Entity error status code.",
+      "accepted": null,
+      "why": ""
+    },
+    {
+      "student_id": "220504024",
+      "role": "attacker",
+      "tried": "Tried sending an invalid email string like 'not-an-email' to the POST /auth/code login endpoint.",
+      "happened": "The server refused the request with a 422 status code as expected by the contract.",
+      "accepted": null,
+      "why": ""
+    }
   ]
 }
