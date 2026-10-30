@@ -1,0 +1,432 @@
+ <!-- serves: REQ-003, REQ-004 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>HabitTribe - My Habits</title>
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #f5f7fb;
+      color: #1e293b;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .container {
+      width: min(100% - 32px, 1000px);
+      margin: 0 auto;
+      padding: 36px 0;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 38px);
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: #64748b;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .primary-button,
+    .secondary-button,
+    .complete-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 17px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .primary-button {
+      background: #4f46e5;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .primary-button:hover {
+      background: #4338ca;
+      transform: translateY(-1px);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      padding: 20px;
+      border: 1px solid #e5eaf2;
+      border-radius: 16px;
+      background: #fff;
+    }
+
+    .stat-label {
+      margin: 0 0 12px;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .stat-value {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .stat-note {
+      margin: 8px 0 0;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 21px;
+    }
+
+    .habit-count {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #e9eaff;
+      color: #4338ca;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .habit-list {
+      display: grid;
+      gap: 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .habit-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 22px;
+      border: 1px solid #e5eaf2;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 4px 14px rgb(15 23 42 / 3%);
+    }
+
+    .habit-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      min-width: 0;
+    }
+
+    .habit-icon {
+      display: grid;
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 14px;
+      background: #eef2ff;
+      font-size: 23px;
+    }
+
+    .habit-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .habit-description {
+      margin: 7px 0 0;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .habit-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .streak {
+      color: #ea580c;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status {
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .complete-button {
+      flex-shrink: 0;
+      background: #eef2ff;
+      color: #4338ca;
+    }
+
+    .complete-button:hover {
+      background: #e0e7ff;
+    }
+
+    .complete-button.completed {
+      background: #dcfce7;
+      color: #166534;
+      cursor: default;
+    }
+
+    .bottom-navigation {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .secondary-button {
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      color: #334155;
+    }
+
+    .secondary-button:hover {
+      background: #f8fafc;
+    }
+
+    .notice {
+      margin: 16px 0 0;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 24px 0;
+      }
+
+      .page-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .stat-card {
+        padding: 16px;
+      }
+
+      .stat-value {
+        font-size: 24px;
+      }
+
+      .habit-card {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+        padding: 17px;
+      }
+
+      .complete-button {
+        width: 100%;
+      }
+
+      .section-header h2 {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">HabitTribe / Personal Space</p>
+        <h1>My Habits</h1>
+        <p class="subtitle">Build consistency, one small step at a time.</p>
+      </div>
+
+      <a class="primary-button" href="add_habit.html">
+        <span aria-hidden="true">+</span>
+        Add New Habit
+      </a>
+    </header>
+
+    <section class="stats-grid" aria-label="Habit statistics">
+      <article class="stat-card">
+        <p class="stat-label">Total Habits</p>
+        <p class="stat-value" id="totalHabits">2</p>
+        <p class="stat-note">Your current routines</p>
+      </article>
+
+      <article class="stat-card">
+        <p class="stat-label">Completed Today</p>
+        <p class="stat-value" id="completedHabits">0</p>
+        <p class="stat-note">Keep moving forward</p>
+      </article>
+
+      <article class="stat-card">
+        <p class="stat-label">Active Streaks</p>
+        <p class="stat-value" id="activeStreaks">2</p>
+        <p class="stat-note">Habits with an existing streak</p>
+      </article>
+    </section>
+
+    <section aria-labelledby="habitSectionTitle">
+      <div class="section-header">
+        <h2 id="habitSectionTitle">Today's Routine</h2>
+        <span class="habit-count" id="habitCount">2 habits</span>
+      </div>
+
+      <ul class="habit-list" id="habitList">
+        <li class="habit-card" data-habit-id="study">
+          <div class="habit-info">
+            <div class="habit-icon" aria-hidden="true">📚</div>
+            <div>
+              <h3 class="habit-name">Study Session</h3>
+              <p class="habit-description">Make progress toward your learning goals.</p>
+              <div class="habit-meta">
+                <span class="streak">🔥 5-day streak</span>
+                <span class="status">In progress</span>
+              </div>
+            </div>
+          </div>
+
+          <button class="complete-button" type="button" data-complete="study">
+            Mark Complete
+          </button>
+        </li>
+
+        <li class="habit-card" data-habit-id="reading">
+          <div class="habit-info">
+            <div class="habit-icon" aria-hidden="true">📖</div>
+            <div>
+              <h3 class="habit-name">Read Book</h3>
+              <p class="habit-description">Spend time reading and learning something new.</p>
+              <div class="habit-meta">
+                <span class="streak">🔥 3-day streak</span>
+                <span class="status">In progress</span>
+              </div>
+            </div>
+          </div>
+
+          <button class="complete-button" type="button" data-complete="reading">
+            Mark Complete
+          </button>
+        </li>
+      </ul>
+
+      <p class="notice">
+        Demo note: completion changes are held in this page only and reset when the page reloads.
+      </p>
+    </section>
+
+    <nav class="bottom-navigation" aria-label="Main navigation">
+      <a class="secondary-button" href="home.html">Dashboard</a>
+      <a class="secondary-button" href="add_habit.html">Add a Habit</a>
+    </nav>
+  </main>
+
+  <script>
+    const completed = new Set();
+
+    const completeButtons = document.querySelectorAll("[data-complete]");
+    const totalHabits = document.getElementById("totalHabits");
+    const completedHabits = document.getElementById("completedHabits");
+    const activeStreaks = document.getElementById("activeStreaks");
+    const habitCount = document.getElementById("habitCount");
+
+    function updateStatistics() {
+      const total = document.querySelectorAll("[data-habit-id]").length;
+      const done = completed.size;
+
+      totalHabits.textContent = total;
+      completedHabits.textContent = done;
+      activeStreaks.textContent = total - done;
+      habitCount.textContent = `${total} ${total === 1 ? "habit" : "habits"}`;
+    }
+
+    completeButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const habitId = button.dataset.complete;
+        const card = document.querySelector(`[data-habit-id="${habitId}"]`);
+        const status = card.querySelector(".status");
+
+        if (completed.has(habitId)) {
+          return;
+        }
+
+        completed.add(habitId);
+        button.textContent = "✓ Completed";
+        button.classList.add("completed");
+        button.setAttribute("aria-pressed", "true");
+        button.disabled = true;
+        status.textContent = "Completed today";
+
+        updateStatistics();
+      });
+    });
+
+    updateStatistics();
+  </script>
+</body>
+</html>

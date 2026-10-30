@@ -1,0 +1,349 @@
+<!-- serves: REQ-005 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>HabitTribe - Create Habit</title>
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #f5f7fb;
+      color: #1e293b;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      padding: 36px;
+      border: 1px solid #e5eaf2;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 12px 40px rgb(15 23 42 / 6%);
+    }
+
+    .brand {
+      margin: 0 0 30px;
+      color: #4f46e5;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .eyebrow {
+      margin: 0 0 9px;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      letter-spacing: -0.8px;
+    }
+
+    .description {
+      margin: 12px 0 28px;
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .form-group {
+      margin-bottom: 22px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 9px;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 11px;
+      outline: none;
+      background: #fff;
+      color: #1e293b;
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input,
+    select {
+      min-height: 48px;
+    }
+
+    textarea {
+      min-height: 95px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgb(99 102 241 / 13%);
+    }
+
+    .field-hint {
+      margin: 8px 0 0;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .button {
+      display: inline-flex;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 12px 18px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .button-primary {
+      background: #4f46e5;
+      color: #fff;
+    }
+
+    .button-primary:hover {
+      background: #4338ca;
+      transform: translateY(-1px);
+    }
+
+    .button-secondary {
+      border-color: #e2e8f0;
+      background: #fff;
+      color: #475569;
+    }
+
+    .button-secondary:hover {
+      background: #f8fafc;
+    }
+
+    .error-message {
+      display: none;
+      margin: 8px 0 0;
+      color: #dc2626;
+      font-size: 12px;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 24px;
+      color: #4f46e5;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 25px 20px;
+      }
+
+      h1 {
+        font-size: 26px;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+
+      .form-actions {
+        flex-direction: column-reverse;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="brand">HabitTribe</p>
+
+    <p class="eyebrow">Build better routines</p>
+    <h1>Create New Habit</h1>
+
+    <p class="description">
+      Start with a small, achievable goal. Consistency is more important than perfection.
+    </p>
+
+    <form id="habitForm">
+      <div class="form-group">
+        <label for="habitTitle">Habit title</label>
+        <input
+          id="habitTitle"
+          name="habitTitle"
+          type="text"
+          placeholder="e.g. 30 Min Workout"
+          value="30 Min Workout"
+          minlength="2"
+          maxlength="60"
+          required
+        >
+        <p class="field-hint">Choose a short and clear name for your habit.</p>
+        <p class="error-message" id="titleError" role="alert">
+          Enter a habit title containing at least 2 characters.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="habitDescription">Description (optional)</label>
+        <textarea
+          id="habitDescription"
+          name="habitDescription"
+          maxlength="200"
+          placeholder="What do you want to achieve?"
+        ></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="habitCategory">Category</label>
+          <select id="habitCategory" name="habitCategory" required>
+            <option value="Study">Study</option>
+            <option value="Reading">Reading</option>
+            <option value="Fitness" selected>Fitness</option>
+            <option value="Wellness">Wellness</option>
+            <option value="Personal Growth">Personal Growth</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="habitFrequency">Frequency</label>
+          <select id="habitFrequency" name="habitFrequency" required>
+            <option value="Daily" selected>Every day</option>
+            <option value="Weekdays">Weekdays</option>
+            <option value="Weekly">Once a week</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="habitDuration">Daily target (minutes)</label>
+        <input
+          id="habitDuration"
+          name="habitDuration"
+          type="number"
+          min="1"
+          max="1440"
+          value="30"
+          required
+        >
+        <p class="field-hint">Set a realistic target you can consistently achieve.</p>
+      </div>
+
+      <div class="form-actions">
+        <a class="button button-secondary" href="habits.html">Cancel</a>
+        <button class="button button-primary" type="submit">Save Habit</button>
+      </div>
+    </form>
+
+    <a class="back-link" href="home.html">← Back to Dashboard</a>
+  </main>
+
+  <script>
+    const habitForm = document.getElementById("habitForm");
+    const habitTitle = document.getElementById("habitTitle");
+    const titleError = document.getElementById("titleError");
+
+    habitTitle.addEventListener("input", () => {
+      titleError.style.display = "none";
+      habitTitle.removeAttribute("aria-invalid");
+    });
+
+    habitForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const title = habitTitle.value.trim();
+      const duration = Number(document.getElementById("habitDuration").value);
+
+      if (title.length < 2) {
+        titleError.style.display = "block";
+        habitTitle.setAttribute("aria-invalid", "true");
+        habitTitle.focus();
+        return;
+      }
+
+      if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
+        document.getElementById("habitDuration").focus();
+        return;
+      }
+
+      const habit = {
+        id: Date.now().toString(),
+        title,
+        description: document.getElementById("habitDescription").value.trim(),
+        category: document.getElementById("habitCategory").value,
+        frequency: document.getElementById("habitFrequency").value,
+        duration,
+        createdAt: new Date().toISOString()
+      };
+
+      try {
+        const savedHabits = JSON.parse(localStorage.getItem("habittribe_habits") || "[]");
+
+        if (!Array.isArray(savedHabits)) {
+          throw new Error("Invalid saved habit data");
+        }
+
+        savedHabits.push(habit);
+        localStorage.setItem("habittribe_habits", JSON.stringify(savedHabits));
+        window.location.href = "habits.html";
+      } catch (error) {
+        alert("Your habit could not be saved in this browser. Please try again.");
+      }
+    });
+  </script>
+</body>
+</html>

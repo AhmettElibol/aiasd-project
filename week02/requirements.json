@@ -1,0 +1,61 @@
+{
+  "project": "HabitTribe — Social Habit & Focus Tracking Platform",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "description": "A new user signs up with an e-mail address and logs in with the 4-digit code sent to it; no passwords are stored.",
+      "functional": true,
+      "priority": "must",
+      "acceptance": "The code arrives by e-mail within one minute; entering it within 10 minutes logs the user in; an expired or wrong code is refused with a message."
+    },
+    {
+      "id": "REQ-002",
+      "description": "A student can create a new daily habit goal from the mobile application.",
+      "functional": true,
+      "priority": "must",
+      "acceptance": "Enter a valid goal title and save it; the new goal appears in the student's active habit list immediately."
+    },
+    {
+      "id": "REQ-003",
+      "description": "A student can mark a daily habit goal as completed and the system updates the current streak.",
+      "functional": true,
+      "priority": "must",
+      "acceptance": "Tap Completed on an unfinished goal; the goal changes to completed and the stored streak value increases by one for that day."
+    },
+    {
+      "id": "REQ-004",
+      "description": "A student can view weekly habit completion charts and completion rates on the web client.",
+      "functional": true,
+      "priority": "should",
+      "acceptance": "Open the web dashboard after recording completions; a chart displays completion percentages for each of the previous seven days."
+    },
+    {
+      "id": "REQ-005",
+      "description": "The system can apply one weekly streak freeze when a student misses a single habit day.",
+      "functional": true,
+      "priority": "could",
+      "acceptance": "Miss one scheduled day while a freeze is available; the streak remains active and the weekly freeze allowance decreases by one."
+    },
+    {
+      "id": "REQ-006",
+      "description": "Every mobile screen is usable on a phone about 390 px wide without horizontal scrolling.",
+      "functional": false,
+      "priority": "must",
+      "acceptance": "Open every main mobile screen at 390 px width; there is no horizontal scroll bar, text is not cut off, and every button is reachable."
+    },
+    {
+      "id": "REQ-007",
+      "description": "Habit completion API requests should respond within 500 ms under normal load.",
+      "functional": false,
+      "priority": "should",
+      "acceptance": "Run a load test with 100 concurrent habit-completion requests; the measured average response time is below 500 ms."
+    },
+    {
+      "id": "REQ-008",
+      "description": "User habit history and streak statistics must be stored securely and restored accurately after a new login.",
+      "functional": false,
+      "priority": "must",
+      "acceptance": "Complete several habits, log out, then log in from another device or session; all recorded history and streak statistics match the original values."
+    }
+  ]
+}
