@@ -1,0 +1,12 @@
+{
+  "week": 7,
+  "members": [
+    {
+      "student_id": "220504026",
+      "role": "tester",
+      "what": "After logging in, the user address and profile information were displayed correctly on the screen.",
+      "accepted": true,
+      "why": "We fixed the layout alignment issue reported by the tester on the profile screen."
+    }
+  ]
+}

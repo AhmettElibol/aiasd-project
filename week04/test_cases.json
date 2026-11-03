@@ -1,0 +1,94 @@
+﻿[
+  {
+    "id": "TC-001-01",
+    "req_id": "REQ-001",
+    "req": "REQ-001",
+    "preconditions": "User is on index.html login page.",
+    "steps": [
+      "Open index.html page and enter student email ahmet@atlas.edu.tr.",
+      "Click the Send Code button on the login form."
+    ],
+    "expected": "Browser navigates to code.html verification page and prompts the user for 4-digit PIN code.",
+    "run": "server"
+  },
+  {
+    "id": "TC-001-02",
+    "req_id": "REQ-001",
+    "req": "REQ-001",
+    "preconditions": "User is on code.html verification page.",
+    "steps": [
+      "Enter invalid verification PIN code 9999 into the code input field.",
+      "Click the Verify button on the verification form."
+    ],
+    "expected": "An explicit error message is displayed indicating that the verification code entered is invalid.",
+    "run": "server"
+  },
+  {
+    "id": "TC-002-01",
+    "req_id": "REQ-002",
+    "req": "REQ-002",
+    "preconditions": "User is on habits.html page with active habits listed.",
+    "steps": [
+      "Locate Study Session habit item on habits list.",
+      "Click the Complete button next to the habit item."
+    ],
+    "expected": "Habit status updates to completed and daily streak counter increments by one day.",
+    "run": "web"
+  },
+  {
+    "id": "TC-002-02",
+    "req_id": "REQ-002",
+    "req": "REQ-002",
+    "preconditions": "User is on add_habit.html page.",
+    "steps": [
+      "Leave habit title input field blank.",
+      "Click Save Habit button on the form."
+    ],
+    "expected": "Form submission is blocked by validation and a warning asks the user to fill out the title.",
+    "run": "server"
+  },
+  {
+    "id": "TC-003-01",
+    "req_id": "REQ-003",
+    "req": "REQ-003",
+    "preconditions": "User is on habits.html page.",
+    "steps": [
+      "Observe the streak badge icon and counter displayed next to completed habit on the list."
+    ],
+    "expected": "A fire icon indicator along with updated streak count is clearly visible on the screen.",
+    "run": "web"
+  },
+  {
+    "id": "TC-003-02",
+    "req_id": "REQ-003",
+    "req": "REQ-003",
+    "preconditions": "User is on habits.html page with a reset streak.",
+    "steps": [
+      "Check streak indicator display when a habit has not been completed on schedule."
+    ],
+    "expected": "Streak counter displays zero or a reset indicator showing that streak was not maintained.",
+    "run": "web"
+  },
+  {
+    "id": "TC-006-01",
+    "req_id": "REQ-006",
+    "req": "REQ-006",
+    "preconditions": "User accesses the application on a mobile browser.",
+    "steps": [
+      "Open browser developer tools and select mobile viewport width of 390px for any page."
+    ],
+    "expected": "Page layout scales responsively without horizontal scrollbars, text clipping, or broken alignment.",
+    "run": "manual"
+  },
+  {
+    "id": "TC-008-01",
+    "req_id": "REQ-008",
+    "req": "REQ-008",
+    "preconditions": "User is on add_habit.html page.",
+    "steps": [
+      "Enter 30 Min Workout into habit title input field and click Save Habit button."
+    ],
+    "expected": "New habit item is saved and successfully added to the list on habits.html page.",
+    "run": "server"
+  }
+]

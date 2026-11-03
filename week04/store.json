@@ -1,0 +1,15 @@
+{
+  "store": "Huawei AppGallery",
+  "S1": {
+    "date": "2026-10-13",
+    "developer_name": "Ahmet Elibol",
+    "status": "verified",
+    "evidence": "store_evidence.png"
+  },
+  "S2": {
+    "date": "2026-10-30",
+    "app_name": "HabitTribe",
+    "package": "com.example.habittribe",
+    "evidence": "store_evidence.png"
+  }
+}

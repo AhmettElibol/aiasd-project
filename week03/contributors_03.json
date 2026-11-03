@@ -1,0 +1,23 @@
+﻿[
+  {
+    "student_id": "220504009",
+    "role": "reviewer",
+    "what": "The market size in Section 8 should be clarified with specific student demographic data.",
+    "accepted": true,
+    "why": "Added target audience statistics to Section 8 to reflect realistic student market numbers."
+  },
+  {
+    "student_id": "220504020",
+    "role": "reviewer",
+    "what": "Competitor analysis in Section 9 needs more direct feature comparison with existing habit trackers.",
+    "accepted": true,
+    "why": "Updated Section 10 comparison table to highlight HabitTribe unique value proposition."
+  },
+  {
+    "student_id": "230504661",
+    "role": "reviewer",
+    "what": "Technical risks in Section 12 should mention offline synchronization challenges explicitly.",
+    "accepted": true,
+    "why": "Incorporated local storage sync risk mitigation into Section 12."
+  }
+]

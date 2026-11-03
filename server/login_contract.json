@@ -1,0 +1,8 @@
+{
+  "request_code": "POST /auth/code",
+  "login": "POST /auth/token",
+  "me": "GET /auth/me",
+  "email_field": "email",
+  "code_field": "code",
+  "token_field": "access_token"
+}
