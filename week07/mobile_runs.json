@@ -2,7 +2,7 @@
   "week": 7,
   "runs": [
     {
-      "tc": "TC-001",
+      "tc": "TC-001-01",
       "tester": "220504026",
       "device": "Android Emulator",
       "round": 1,
@@ -10,20 +10,20 @@
       "note": "The login screen loaded correctly and completed the authentication step."
     },
     {
-      "tc": "TC-002",
+      "tc": "TC-002-01",
       "tester": "220504026",
       "device": "Android Emulator",
       "round": 1,
       "result": "pass",
-      "note": "The habit list screen fetched data from the server without any errors."
+      "note": "The habit status updated to completed and daily streak incremented."
     },
     {
-      "tc": "TC-003",
+      "tc": "TC-003-01",
       "tester": "220504026",
       "device": "Android Emulator",
       "round": 1,
       "result": "pass",
-      "note": "The new habit creation screen submitted the request successfully."
+      "note": "The fire icon indicator along with updated streak count is clearly visible."
     }
   ]
 }
