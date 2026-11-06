@@ -4,7 +4,7 @@ export default function RootLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerShown: false, // Üstteki tüm varsayılan başlıkları ve siyah barı kaldırır
+        headerShown: false,
         tabBarStyle: {
           backgroundColor: '#ffffff',
           borderTopWidth: 1,
@@ -17,22 +17,69 @@ export default function RootLayout() {
         tabBarInactiveTintColor: '#94a3b8',
       }}
     >
+      {/* 1. Giriş E-posta Ekranı (Alt menü gizli) */}
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Giriş',
+          href: null, // Tab bar'da ikon olarak görünmez
+          tabBarStyle: { display: 'none' }, // Alt barda tamamen gizlenir
         }}
       />
+
+      {/* 2. 4 Haneli Kod Doğrulama Ekranı (Alt menü gizli) */}
+      <Tabs.Screen
+        name="code"
+        options={{
+          href: null,
+          tabBarStyle: { display: 'none' },
+        }}
+      />
+
+      {/* 3. Ana Sayfa / Dashboard (Giriş sonrası ilk ekran) */}
+      <Tabs.Screen
+        name="home"
+        options={{
+          title: 'Ana Sayfa',
+        }}
+      />
+
+      {/* 4. Alışkanlıklar */}
       <Tabs.Screen
         name="habits"
         options={{
           title: 'Alışkanlıklar',
         }}
       />
+
+      {/* 5. Keşfet */}
       <Tabs.Screen
         name="explore"
         options={{
           title: 'Keşfet',
+        }}
+      />
+
+      {/* 6. İstatistikler */}
+      <Tabs.Screen
+        name="stats"
+        options={{
+          title: 'İstatistikler',
+        }}
+      />
+
+      {/* 7. Profil */}
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profil',
+        }}
+      />
+
+      {/* 8. Yeni Alışkanlık Ekle (Form ekranı olduğu için tab bar'da gizlenebilir) */}
+      <Tabs.Screen
+        name="add_habit"
+        options={{
+          href: null,
         }}
       />
     </Tabs>
