@@ -1,0 +1,285 @@
+<!-- serves: REQ-001 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>HabitTribe - Email Verification</title>
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #f5f7fb;
+      color: #1e293b;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      padding: 38px;
+      border: 1px solid #e5eaf2;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 12px 40px rgb(15 23 42 / 7%);
+    }
+
+    .brand {
+      margin: 0 0 32px;
+      color: #4f46e5;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .verification-icon {
+      display: flex;
+      width: 60px;
+      height: 60px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      border-radius: 18px;
+      background: #eef2ff;
+      font-size: 28px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      letter-spacing: -0.8px;
+    }
+
+    .description {
+      margin: 0 0 26px;
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .test-code {
+      display: block;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border: 1px dashed #c7d2fe;
+      border-radius: 10px;
+      background: #f5f7ff;
+      color: #4338ca;
+      font-size: 13px;
+    }
+
+    .test-code strong {
+      letter-spacing: 3px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 9px;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      background: #fff;
+      color: #1e293b;
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 12px;
+      text-align: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgb(99 102 241 / 15%);
+    }
+
+    input[aria-invalid="true"] {
+      border-color: #dc2626;
+    }
+
+    .error-message,
+    .success-message {
+      display: none;
+      margin: 10px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .error-message {
+      color: #dc2626;
+    }
+
+    .success-message {
+      color: #15803d;
+    }
+
+    .submit-button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: #4f46e5;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .submit-button:hover {
+      background: #4338ca;
+      transform: translateY(-1px);
+    }
+
+    .submit-button:focus-visible,
+    .back-link:focus-visible {
+      outline: 3px solid #a5b4fc;
+      outline-offset: 3px;
+    }
+
+    .help-text {
+      margin: 22px 0 0;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 20px;
+      color: #4f46e5;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        padding: 26px 22px;
+      }
+
+      h1 {
+        font-size: 25px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="brand">HabitTribe</p>
+
+    <div class="verification-icon" aria-hidden="true">✉️</div>
+
+    <h1>Verify your email</h1>
+
+    <p class="description">
+      Enter the 4-digit verification code sent to your email address to continue to your HabitTribe dashboard.
+      <span class="test-code">
+        Demo verification code: <strong>1234</strong>
+      </span>
+    </p>
+
+    <form id="verificationForm" novalidate>
+      <div class="form-group">
+        <label for="verificationCode">Verification code</label>
+        <input
+          id="verificationCode"
+          name="verificationCode"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]{4}"
+          maxlength="4"
+          placeholder="0000"
+          aria-describedby="codeError codeSuccess"
+          aria-invalid="false"
+          required
+        >
+
+        <p class="error-message" id="codeError" role="alert">
+          Please enter the correct 4-digit verification code.
+        </p>
+
+        <p class="success-message" id="codeSuccess" role="status">
+          Verification successful. Redirecting to your dashboard...
+        </p>
+      </div>
+
+      <button class="submit-button" type="submit">
+        Verify and Sign In
+      </button>
+    </form>
+
+    <p class="help-text">
+      This demo uses a fixed test code. Real email verification requires a backend authentication service.
+    </p>
+
+    <a class="back-link" href="index.html">← Back to sign in</a>
+  </main>
+
+  <script>
+    const verificationForm = document.getElementById("verificationForm");
+    const verificationCode = document.getElementById("verificationCode");
+    const codeError = document.getElementById("codeError");
+    const codeSuccess = document.getElementById("codeSuccess");
+
+    verificationCode.addEventListener("input", () => {
+      verificationCode.value = verificationCode.value
+        .replace(/\D/g, "")
+        .slice(0, 4);
+
+      verificationCode.setAttribute("aria-invalid", "false");
+      codeError.style.display = "none";
+      codeSuccess.style.display = "none";
+    });
+
+    verificationForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      if (!/^\d{4}$/.test(verificationCode.value) ||
+          verificationCode.value !== "1234") {
+        verificationCode.setAttribute("aria-invalid", "true");
+        codeError.style.display = "block";
+        codeSuccess.style.display = "none";
+        verificationCode.focus();
+        return;
+      }
+
+      verificationCode.setAttribute("aria-invalid", "false");
+      codeError.style.display = "none";
+      codeSuccess.style.display = "block";
+
+      window.location.href = "home.html";
+    });
+  </script>
+</body>
+</html>

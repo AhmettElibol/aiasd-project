@@ -1,0 +1,427 @@
+<!-- serves: REQ-001, REQ-002 -->
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HabitTribe - Profil & Tribe</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: rgba(22, 30, 46, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #6366f1;
+      --primary-glow: rgba(99, 102, 241, 0.35);
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: #090d16;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Top Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--primary), #818cf8);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .brand-title h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .user-profile-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      padding: 8px 16px;
+      border-radius: 30px;
+    }
+
+    .avatar-sm {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      color: #000;
+      font-weight: bold;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    /* Navigation Bar */
+    nav {
+      display: flex;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      margin-bottom: 28px;
+      overflow-x: auto;
+    }
+
+    nav a {
+      flex: 1;
+      text-align: center;
+      padding: 12px 16px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 8px;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    nav a:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    nav a.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 15px var(--primary-glow);
+    }
+
+    /* Layout Content */
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .profile-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .profile-card {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .avatar-lg {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 28px;
+      font-weight: bold;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .info-item:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      color: var(--text-muted);
+    }
+
+    .info-value {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-active {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-store {
+      background: rgba(99, 102, 241, 0.2);
+      color: #818cf8;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    /* Tribe Section */
+    .tribe-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tribe-member-card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--card-border);
+      padding: 14px 16px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .member-details {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .member-avatar {
+      width: 36px;
+      height: 36px;
+      background: #334155;
+      color: var(--text-main);
+      font-weight: bold;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    /* Buttons */
+    .btn-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-logo">🔥</div>
+        <div class="brand-title">
+          <h1>HabitTribe</h1>
+          <span>Student & Tribe Profile</span>
+        </div>
+      </div>
+
+      <div class="user-profile-badge">
+        <div class="avatar-sm">A</div>
+        <span style="font-size: 13px; font-weight: 600;">Ahmet</span>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav>
+      <a href="home.html">Dashboard</a>
+      <a href="habits.html">Habit List</a>
+      <a href="add_habit.html">Add New Habit</a>
+      <a href="stats.html">Statistics</a>
+      <a href="profile.html" class="active">Profile & Tribe</a>
+    </nav>
+
+    <!-- Profile Grid -->
+    <div class="profile-grid">
+      
+      <!-- Student Info -->
+      <section class="profile-card">
+        <div class="profile-header">
+          <div class="avatar-lg">A</div>
+          <div>
+            <h2 style="font-size: 18px;">Ahmet</h2>
+            <span style="font-size: 13px; color: var(--text-muted);">Öğrenci Profil Kartı</span>
+          </div>
+        </div>
+
+        <div class="info-list">
+          <div class="info-item">
+            <span class="info-label">E-posta:</span>
+            <span class="info-value">ahmet@atlas.edu.tr</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Öğrenci No:</span>
+            <span class="info-value">220504024</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Durum:</span>
+            <span class="badge badge-active">Active Student</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Hedef Mağaza:</span>
+            <span class="badge badge-store">Google Play Store</span>
+          </div>
+        </div>
+
+        <div class="btn-actions">
+          <a href="index.html" class="btn btn-danger">Çıkış Yap (Sign Out)</a>
+        </div>
+      </section>
+
+      <!-- Tribe Group Members & Reviewers -->
+      <section class="profile-card">
+        <h2 style="font-size: 16px;">Grup Üyeleri & Hakemler (Tribe)</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+          PROPOSAL.md ve peer-review için eşleşen grup arkadaşları:
+        </p>
+
+        <div class="tribe-list">
+          <div class="tribe-member-card">
+            <div class="member-details">
+              <div class="member-avatar">23</div>
+              <div>
+                <div style="font-size: 14px; font-weight: 600;">Öğrenci No: 230508016</div>
+                <div style="font-size: 12px; color: var(--text-muted);">Rol: Peer Reviewer</div>
+              </div>
+            </div>
+            <span class="badge badge-active">Onaylandı</span>
+          </div>
+
+          <div class="tribe-member-card">
+            <div class="member-details">
+              <div class="member-avatar">22</div>
+              <div>
+                <div style="font-size: 14px; font-weight: 600;">Öğrenci No: 220504010</div>
+                <div style="font-size: 12px; color: var(--text-muted);">Rol: Peer Reviewer</div>
+              </div>
+            </div>
+            <span class="badge badge-active">Onaylandı</span>
+          </div>
+
+          <div class="tribe-member-card">
+            <div class="member-details">
+              <div class="member-avatar">22</div>
+              <div>
+                <div style="font-size: 14px; font-weight: 600;">Öğrenci No: 220504011</div>
+                <div style="font-size: 12px; color: var(--text-muted);">Rol: Peer Reviewer</div>
+              </div>
+            </div>
+            <span class="badge badge-active">Onaylandı</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+</body>
+</html>

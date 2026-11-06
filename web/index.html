@@ -1,0 +1,35 @@
+New-Item -ItemType Directory -Force -Path "web"
+
+@'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HabitTribe Web Client</title>
+</head>
+<body>
+    <!-- serves: REQ-002 -->
+    <h1>HabitTribe App</h1>
+    <form id="habit-form">
+        <input type="text" id="title" placeholder="Habit Title" required />
+        <button type="submit">Create Habit</button>
+    </form>
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('habit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value;
+            const res = await fetch('/habits', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: title })
+            });
+            const data = await res.json();
+            document.getElementById('result').innerText = JSON.stringify(data);
+        });
+    </script>
+</body>
+</html>
+'@ | Set-Content -Path "web/index.html" -Encoding UTF8

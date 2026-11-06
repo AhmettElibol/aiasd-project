@@ -1,0 +1,21 @@
+{
+  "week": 6,
+  "members": [
+    {
+      "student_id": "220504045",
+      "role": "attacker",
+      "tried": "Tried sending an empty JSON payload to the POST /habits endpoint without a title field.",
+      "happened": "The server correctly validated the body and returned a 422 Unprocessable Entity error status code.",
+      "accepted": false,
+      "why": "It was not a real problem because the endpoint already performs schema validation and correctly rejects invalid payloads with a 422 status code."
+    },
+    {
+      "student_id": "220504024",
+      "role": "attacker",
+      "tried": "Tried sending an invalid email string like 'not-an-email' to the POST /auth/code login endpoint.",
+      "happened": "The server refused the request with a 422 status code as expected by the contract.",
+      "accepted": false,
+      "why": "This finding was not accepted as a bug because returning a 422 status code on invalid email format aligns with the API contract."
+    }
+  ]
+}
