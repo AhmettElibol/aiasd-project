@@ -56,6 +56,13 @@
       "functional": false,
       "priority": "must",
       "acceptance": "Complete several habits, log out, then log in from another device or session; all recorded history and streak statistics match the original values."
+    },
+    {
+      "id": "REQ-009",
+      "description": "A logged-in student can chat with the HabitTribe AI Coach to get habit insights and weekly routine suggestions based solely on their own habit and streak data.",
+      "functional": true,
+      "priority": "must",
+      "acceptance": "Log in as a student and send a question to the chatbot; it responds using only the authenticated user's own habit and streak records, and each user can send up to 20 messages per day (receiving HTTP 429 after the daily limit)."
     }
   ]
 }

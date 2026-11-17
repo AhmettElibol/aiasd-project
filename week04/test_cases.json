@@ -90,5 +90,18 @@
     ],
     "expected": "New habit item is saved and successfully added to the list on habits.html page.",
     "run": "server"
+  },
+  {
+    "id": "TC-009-01",
+    "req_id": "REQ-009",
+    "req": "REQ-009",
+    "preconditions": "User is logged in on the mobile app and has at least one habit recorded.",
+    "steps": [
+      "Open the Chat screen in the mobile app.",
+      "Type 'How can I improve my current habit streak?' and tap Send.",
+      "Verify that a response appears with the label 'AI answer' referencing the user's own habit data."
+    ],
+    "expected": "The chatbot returns a relevant habit coaching response displayed under the 'AI answer' label.",
+    "run": "manual"
   }
 ]
