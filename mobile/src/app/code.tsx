@@ -12,8 +12,9 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { setAuthToken } from '@/constants/auth';
 
-const SERVER_URL = 'http://localhost:8000';
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
 export default function CodeVerificationScreen() {
   const router = useRouter();
@@ -44,6 +45,8 @@ export default function CodeVerificationScreen() {
       });
 
       if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setAuthToken(data.access_token || data.token || '');
         setSuccessMsg('Verification successful. Redirecting to your dashboard...');
         setTimeout(() => router.push('/home'), 800);
       } else {
@@ -103,7 +106,11 @@ export default function CodeVerificationScreen() {
           disabled={loading}
           activeOpacity={0.8}
         >
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitButtonText}>Verify and Sign In</Text>}
+          {loading ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.submitButtonText}>Verify and Sign In</Text>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => router.push('/')}>
@@ -117,22 +124,68 @@ export default function CodeVerificationScreen() {
 const styles = StyleSheet.create({
   scrollWrapper: { flex: 1, backgroundColor: '#f5f7fb' },
   outerContainer: { minHeight: '100%', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 440, padding: 34, borderRadius: 20, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#e5eaf2', elevation: 3 },
+  card: {
+    width: '100%',
+    maxWidth: 440,
+    padding: 34,
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5eaf2',
+    elevation: 3,
+  },
   brand: { color: '#4f46e5', fontSize: 18, fontWeight: '800', letterSpacing: -0.5, marginBottom: 28 },
-  verificationIcon: { width: 60, height: 60, borderRadius: 18, backgroundColor: '#eef2ff', alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
+  verificationIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 18,
+    backgroundColor: '#eef2ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+  },
   iconEmoji: { fontSize: 28 },
   title: { fontSize: 28, fontWeight: '800', color: '#1e293b', letterSpacing: -0.8, marginBottom: 12 },
   description: { fontSize: 14, color: '#64748b', lineHeight: 22, marginBottom: 24 },
-  testCodeBox: { paddingVertical: 11, paddingHorizontal: 14, borderWidth: 1, borderColor: '#c7d2fe', borderStyle: 'dashed', borderRadius: 10, backgroundColor: '#f5f7ff', marginBottom: 20 },
+  testCodeBox: {
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#c7d2fe',
+    borderStyle: 'dashed',
+    borderRadius: 10,
+    backgroundColor: '#f5f7ff',
+    marginBottom: 20,
+  },
   testCodeText: { color: '#4338ca', fontSize: 13 },
   testCodeBold: { fontWeight: '700' },
   formGroup: { marginBottom: 20 },
   label: { fontSize: 13, fontWeight: '700', color: '#334155', marginBottom: 9 },
-  input: { width: '100%', minHeight: 54, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 12, backgroundColor: '#ffffff', color: '#1e293b', fontSize: 24, fontWeight: '700', textAlign: 'center', letterSpacing: 10 },
+  input: {
+    width: '100%',
+    minHeight: 54,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
+    color: '#1e293b',
+    fontSize: 24,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: 10,
+  },
   inputError: { borderColor: '#dc2626' },
   errorMessage: { color: '#dc2626', fontSize: 13, marginTop: 8 },
   successMessage: { color: '#15803d', fontSize: 13, marginTop: 8 },
-  submitButton: { width: '100%', minHeight: 48, borderRadius: 12, backgroundColor: '#4f46e5', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  submitButton: {
+    width: '100%',
+    minHeight: 48,
+    borderRadius: 12,
+    backgroundColor: '#4f46e5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
   submitButtonText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
   backLink: { marginTop: 20, color: '#4f46e5', fontSize: 13, fontWeight: '700', textAlign: 'center' },
 });

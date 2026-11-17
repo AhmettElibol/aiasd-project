@@ -21,8 +21,8 @@ export default function RootLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          href: null, // Tab bar'da ikon olarak görünmez
-          tabBarStyle: { display: 'none' }, // Alt barda tamamen gizlenir
+          href: null,
+          tabBarStyle: { display: 'none' },
         }}
       />
 
@@ -67,7 +67,15 @@ export default function RootLayout() {
         }}
       />
 
-      {/* 7. Profil */}
+      {/* 7. AI Koç (Sohbet Botu) */}
+      <Tabs.Screen
+        name="chat"
+        options={{
+          title: 'AI Koç',
+        }}
+      />
+
+      {/* 8. Profil */}
       <Tabs.Screen
         name="profile"
         options={{
@@ -75,7 +83,7 @@ export default function RootLayout() {
         }}
       />
 
-      {/* 8. Yeni Alışkanlık Ekle (Form ekranı olduğu için tab bar'da gizlenebilir) */}
+      {/* 9. Yeni Alışkanlık Ekle (Form ekranı olduğu için tab bar'da gizlenebilir) */}
       <Tabs.Screen
         name="add_habit"
         options={{
