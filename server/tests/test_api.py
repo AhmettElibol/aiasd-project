@@ -1,7 +1,6 @@
-
 import os
-import tempfile
 import sys
+import tempfile
 from unittest.mock import MagicMock, patch
 
 os.environ["SMTP_SERVER"] = "localhost"
@@ -10,6 +9,7 @@ os.environ["SMTP_USER"] = "test@atlas.edu.tr"
 os.environ["SMTP_PASSWORD"] = "testpass"
 
 from fastapi.testclient import TestClient
+
 from server.main import app
 
 client = TestClient(app)
@@ -68,9 +68,7 @@ def _find_active_code(email: str) -> str:
 def _smart_post(keyword: str, fallback_paths: list[str], json_data: dict):
     """Try matching POST routes and their trailing-slash variants."""
     post_routes = _get_post_routes()
-    candidates = [
-        path for path in post_routes if keyword in path.lower()
-    ] + fallback_paths
+    candidates = [path for path in post_routes if keyword in path.lower()] + fallback_paths
 
     all_paths = []
 
@@ -134,7 +132,7 @@ def test_TC_001_02_login_old():
             assert response_code.status_code == 200
             assert os.path.exists(code_file)
 
-            with open(code_file, "r", encoding="utf-8") as file:
+            with open(code_file, encoding="utf-8") as file:
                 code_value = file.read().strip()
 
             assert len(code_value) == 4
@@ -157,9 +155,7 @@ def test_TC_001_02_login_old():
 
             response_me = client.get(
                 "/auth/me",
-                headers={
-                    "Authorization": f"Bearer {token}"
-                },
+                headers={"Authorization": f"Bearer {token}"},
             )
 
             assert response_me.status_code == 200

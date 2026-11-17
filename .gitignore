@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+.env
+server/.env
+*.db
+__pycache__/
+CURRENT_WEEK_CACHE.txt
+code.txt
