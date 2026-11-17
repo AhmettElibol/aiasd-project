@@ -1,10 +1,10 @@
+from datetime import date
 import json
 import os
+from pathlib import Path
 import sqlite3
 import urllib.error
 import urllib.request
-from datetime import date
-from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -12,8 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from server.course_login import _tokens, current_user
-from server.course_login import router as course_login_router
+from server.course_login import _tokens, current_user, router as course_login_router
 
 load_dotenv()
 load_dotenv(Path(__file__).with_name(".env"))
@@ -134,17 +133,6 @@ def create_habit(data: dict | None = None, user: str = Depends(optional_user)):
         )
         habit_id = cur.lastrowid
     return {"id": habit_id, "title": title}
-
-
-@app.get("/habits")
-def list_habits(user: str = Depends(optional_user)):
-    with get_db() as conn:
-        rows = conn.execute(
-            "SELECT id, title, streak, total_completed FROM habits "
-            "WHERE user_email = ? ORDER BY id",
-            (user,),
-        ).fetchall()
-    return [dict(r) for r in rows]
 
 
 @app.post("/habits/{habit_id}/check-in")
