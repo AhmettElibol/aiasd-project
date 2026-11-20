@@ -11,5 +11,28 @@
     "app_name": "HabitTribe",
     "package": "com.example.habittribe",
     "evidence": "store_evidence.png"
+  },
+  "S3": {
+    "date": "2026-11-20",
+    "track": "Open testing",
+    "version": "1.0.0",
+    "privacy_url": "https://gist.github.com/AhmettElibol/06349b5eeeab46fd1b2c515942fb807c",
+    "evidence": "s3_evidence.png",
+    "classmate_testers": [
+      "220504026",
+      "230504610",
+      "220504534",
+      "220504024",
+      "220504010",
+      "220504045"
+    ],
+    "other_testers": [
+      "Cahit Burak Büyüktümtürk",
+      "Erhan Barış Ölmez",
+      "Batuhan Öztürk",
+      "Emre Gürcüoğlu",
+      "Muhammed Mustafa Yurttabir",
+      "Atakan Çakır"
+    ]
   }
 }
