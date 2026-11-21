@@ -1,7 +1,8 @@
 // serves: REQ-001, REQ-002
 // GET /auth/me
+// GET /habits
 // POST /habits/{id}/check-in
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,247 +10,488 @@ import {
   ScrollView,
   StyleSheet,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { getAuthToken } from '@/constants/auth';
+import { useTheme } from '../context/ThemeContext';
+
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
 interface HabitItem {
   id: string;
   name: string;
-  category: 'code' | 'study' | 'health';
   categoryLabel: string;
-  meta: string;
+  frequency: string;
+  streak: number;
   done: boolean;
+}
+
+interface UserProfile {
+  name: string;
+  studentId: string;
+  rank?: string | number;
+}
+
+interface TribeMember {
+  studentId: string;
+  completedText: string;
+  isActive?: boolean;
 }
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
 
-  // Tamamlanma durumu kontrolü (15 Sayfa Teknik Kitap Okuma dinamik tamamlanır)
-  const [habits, setHabits] = useState<HabitItem[]>([
-    {
-      id: '1',
-      name: '30 Dk Algoritma / Kodlama',
-      category: 'code',
-      categoryLabel: 'Kodlama',
-      meta: 'Hedef: Her Gün | Streak: 12 Gün',
-      done: true,
-    },
-    {
-      id: '2',
-      name: '15 Sayfa Teknik Kitap Okuma',
-      category: 'study',
-      categoryLabel: 'Ders',
-      meta: 'Hedef: Her Gün | Streak: 5 Gün',
-      done: false,
-    },
-    {
-      id: '3',
-      name: '2.5 Litre Su Tüketimi',
-      category: 'health',
-      categoryLabel: 'Sağlık',
-      meta: 'Hedef: Her Gün | Streak: 8 Gün',
-      done: true,
-    },
-    {
-      id: '4',
-      name: 'Sabah Yürüyüşü (3 km)',
-      category: 'health',
-      categoryLabel: 'Sağlık',
-      meta: 'Hedef: Pazartesi, Çarşamba, Cuma',
-      done: true,
-    },
-  ]);
+  const [user, setUser] = useState<UserProfile>({ name: '', studentId: '' });
+  const [habits, setHabits] = useState<HabitItem[]>([]);
+  const [tribeMembers, setTribeMembers] = useState<TribeMember[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchDashboardData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        setHabits([]);
+        setTribeMembers([]);
+        return;
+      }
+
+      const headers = { Authorization: `Bearer ${token}` };
+
+      const [meRes, habitsRes, tribeRes] = await Promise.all([
+        fetch(`${SERVER_URL}/auth/me`, { headers }).catch(() => null),
+        fetch(`${SERVER_URL}/habits`, { headers }).catch(() => null),
+        fetch(`${SERVER_URL}/tribe`, { headers }).catch(() => null),
+      ]);
+
+      if (meRes && meRes.ok) {
+        const meData = await meRes.json();
+        const emailStr = meData.email || '';
+        const derivedName =
+          meData.name ||
+          meData.full_name ||
+          (emailStr.includes('@') ? emailStr.split('@')[0] : '');
+        const derivedId =
+          meData.student_id ||
+          meData.student_no ||
+          (emailStr.includes('@') ? emailStr.split('@')[0] : '-');
+        setUser({
+          name: derivedName ? derivedName.charAt(0).toUpperCase() + derivedName.slice(1) : '',
+          studentId: String(derivedId),
+          rank: meData.rank || 1,
+        });
+      }
+
+      if (habitsRes && habitsRes.ok) {
+        const hData = await habitsRes.json();
+        const rawList = Array.isArray(hData) ? hData : hData.habits || hData.items || [];
+        setHabits(
+          rawList.map((h: any) => ({
+            id: String(h.id),
+            name: h.title || h.name || 'Habit',
+            categoryLabel: h.category || 'General',
+            frequency: h.frequency || 'Daily',
+            streak: Number(h.streak ?? h.current_streak ?? 0),
+            done: Boolean(h.completed ?? h.completed_today ?? h.done ?? false),
+          }))
+        );
+      } else {
+        setHabits([]);
+      }
+
+      if (tribeRes && tribeRes.ok) {
+        const tData = await tribeRes.json();
+        const rawMembers = Array.isArray(tData) ? tData : tData.members || [];
+        setTribeMembers(
+          rawMembers.map((m: any) => ({
+            studentId: String(m.student_id || m.student_no || m.id || ''),
+            completedText: m.status || `${m.completed ?? 0}/${m.total ?? 0}`,
+            isActive: Boolean(m.is_active ?? m.completed_all),
+          }))
+        );
+      } else {
+        setTribeMembers([]);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchDashboardData();
+    }, [fetchDashboardData])
+  );
 
   const completedCount = habits.filter((h) => h.done).length;
   const totalCount = habits.length;
-  const progressPercent = Math.round((completedCount / totalCount) * 100);
+  const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const maxStreak = habits.reduce((max, h) => (h.streak > max ? h.streak : max), 0);
 
-  // Tamamla butonuna basıldığında metrikleri dinamik %100 ve 4/4 yapar
-  const handleCompleteHabit = (id: string) => {
+  const handleCompleteHabit = async (id: string) => {
+    const token = getAuthToken();
+    if (!token) {
+      Alert.alert(t('tabs.profile'), '401');
+      return;
+    }
+
     setHabits((prev) =>
-      prev.map((h) => (h.id === id ? { ...h, done: true } : h))
+      prev.map((h) =>
+        h.id === id
+          ? {
+              ...h,
+              done: true,
+              streak: h.streak + 1,
+            }
+          : h
+      )
     );
-    Alert.alert('Tebrikler! 🎉', 'Alışkanlık başarıyla tamamlandı.');
+
+    try {
+      const res = await fetch(`${SERVER_URL}/habits/${id}/check-in`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!res.ok) throw new Error('Check-in failed');
+      Alert.alert('🎉', t('home.completed'));
+    } catch (err: any) {
+      fetchDashboardData();
+      Alert.alert('Error', err?.message || 'Error');
+    }
   };
 
+  const avatarLetter = user.name ? user.name.charAt(0).toUpperCase() : '?';
+
   return (
-    <ScrollView style={styles.scrollWrapper} contentContainerStyle={styles.outerContainer}>
-      <View style={styles.appContainer}>
+    <ScrollView
+      style={[styles.scrollWrapper, { backgroundColor: colors.bg }]}
+      contentContainerStyle={styles.outerContainer}
+    >
+      <View
+        style={[
+          styles.appContainer,
+          { backgroundColor: colors.containerBg, borderColor: colors.border },
+        ]}
+      >
         {/* TOP HEADER */}
-        <View style={styles.header}>
+        <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <View style={styles.brand}>
-            <View style={styles.brandLogo}>
+            <View style={[styles.brandLogo, { backgroundColor: colors.primary }]}>
               <Text style={styles.logoEmoji}>🔥</Text>
             </View>
             <View>
-              <Text style={styles.brandTitle}>HabitTribe</Text>
-              <Text style={styles.brandSubtitle}>Google Play Release Prototype</Text>
+              <Text style={[styles.brandTitle, { color: colors.text }]}>HabitTribe</Text>
+              <Text style={[styles.brandSubtitle, { color: colors.textMuted }]}>
+                {t('home.subtitle')}
+              </Text>
             </View>
           </View>
 
-          <View style={styles.userProfile}>
+          <View
+            style={[
+              styles.userProfile,
+              { backgroundColor: colors.badgeBg, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>A</Text>
+              <Text style={styles.avatarText}>{avatarLetter}</Text>
             </View>
             <View>
-              <Text style={styles.userName}>Ahmet</Text>
-              <Text style={styles.userId}>ID: 220504024</Text>
+              <Text style={[styles.userName, { color: colors.text }]}>
+                {user.name || t('home.guest')}
+              </Text>
+              <Text style={[styles.userId, { color: colors.textMuted }]}>
+                ID: {user.studentId || '-'}
+              </Text>
             </View>
           </View>
         </View>
 
-        {/* METRICS GRID */}
-        <View style={styles.metricsGrid}>
-          <View style={styles.metricCard}>
-            <View style={styles.metricHeader}>
-              <Text style={styles.metricLabel}>Active Streak</Text>
-              <Text style={styles.metricIcon}>🔥</Text>
-            </View>
-            <Text style={styles.metricValue}>12 Gün</Text>
-            <Text style={styles.metricSub}>↑ Rekora 3 gün kaldı</Text>
+        {loading ? (
+          <View style={styles.centerBox}>
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
-
-          <View style={styles.metricCard}>
-            <View style={styles.metricHeader}>
-              <Text style={styles.metricLabel}>Bugün Tamamlanan</Text>
-              <Text style={styles.metricIcon}>🎯</Text>
-            </View>
-            <Text style={styles.metricValue}>
-              {completedCount} / {totalCount}
-            </Text>
-            <Text style={styles.metricSub}>Tamamlanma oranı %{progressPercent}</Text>
-          </View>
-
-          <View style={styles.metricCard}>
-            <View style={styles.metricHeader}>
-              <Text style={styles.metricLabel}>Tribe Sıralaması</Text>
-              <Text style={styles.metricIcon}>👑</Text>
-            </View>
-            <Text style={styles.metricValue}>#1</Text>
-            <Text style={styles.metricSub}>Grup Lideri (220504024)</Text>
-          </View>
-        </View>
-
-        {/* DASHBOARD CONTENT (LEFT & RIGHT COLUMNS) */}
-        <View style={styles.dashboardContent}>
-          {/* LEFT COLUMN: TODAY'S TASKS */}
-          <View style={styles.leftColumn}>
-            {/* PROGRESS BANNER */}
-            <View style={styles.progressBanner}>
-              <View style={styles.progressInfo}>
-                <Text style={styles.progressTitle}>Günlük Genel İlerleme</Text>
-                <Text style={styles.progressPercentText}>%{progressPercent}</Text>
-              </View>
-              <View style={styles.progressBarBg}>
-                <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
-              </View>
-            </View>
-
-            {/* SECTION HEADER */}
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Bugünün Alışkanlıkları</Text>
-              <TouchableOpacity
-                style={styles.btnAdd}
-                onPress={() => router.push('/add_habit')}
-                activeOpacity={0.8}
+        ) : (
+          <>
+            {/* METRICS GRID */}
+            <View style={styles.metricsGrid}>
+              <View
+                style={[
+                  styles.metricCard,
+                  { backgroundColor: colors.cardBg, borderColor: colors.border },
+                ]}
               >
-                <Text style={styles.btnAddText}>+ Yeni Ekle</Text>
-              </TouchableOpacity>
+                <View style={styles.metricHeader}>
+                  <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                    {t('home.activeStreak')}
+                  </Text>
+                  <Text style={styles.metricIcon}>🔥</Text>
+                </View>
+                <Text style={[styles.metricValue, { color: colors.text }]}>
+                  {maxStreak} {t('home.days')}
+                </Text>
+                <Text style={styles.metricSub}>{t('home.highestStreak')}</Text>
+              </View>
+
+              <View
+                style={[
+                  styles.metricCard,
+                  { backgroundColor: colors.cardBg, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.metricHeader}>
+                  <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                    {t('home.completedToday')}
+                  </Text>
+                  <Text style={styles.metricIcon}>🎯</Text>
+                </View>
+                <Text style={[styles.metricValue, { color: colors.text }]}>
+                  {completedCount} / {totalCount}
+                </Text>
+                <Text style={styles.metricSub}>
+                  {t('home.completionRate')} %{progressPercent}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.metricCard,
+                  { backgroundColor: colors.cardBg, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.metricHeader}>
+                  <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                    {t('home.tribeRank')}
+                  </Text>
+                  <Text style={styles.metricIcon}>👑</Text>
+                </View>
+                <Text style={[styles.metricValue, { color: colors.text }]}>
+                  #{user.rank || 1}
+                </Text>
+                <Text style={styles.metricSub}>
+                  {user.studentId ? `ID: ${user.studentId}` : t('home.activeMember')}
+                </Text>
+              </View>
             </View>
 
-            {/* HABIT LIST */}
-            <View style={styles.habitList}>
-              {habits.map((item) => (
-                <View key={item.id} style={styles.habitCard}>
-                  <View style={styles.habitDetails}>
-                    <View style={styles.habitTitleRow}>
-                      <Text style={styles.habitName}>{item.name}</Text>
+            {/* DASHBOARD CONTENT */}
+            <View style={styles.dashboardContent}>
+              <View style={styles.leftColumn}>
+                {/* PROGRESS BANNER */}
+                <View
+                  style={[
+                    styles.progressBanner,
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(99, 102, 241, 0.15)'
+                        : '#eef2ff',
+                      borderColor: isDark
+                        ? 'rgba(99, 102, 241, 0.25)'
+                        : '#c7d2fe',
+                    },
+                  ]}
+                >
+                  <View style={styles.progressInfo}>
+                    <Text style={[styles.progressTitle, { color: colors.text }]}>
+                      {t('home.dailyProgress')}
+                    </Text>
+                    <Text style={styles.progressPercentText}>%{progressPercent}</Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.progressBarBg,
+                      {
+                        backgroundColor: isDark
+                          ? 'rgba(255, 255, 255, 0.1)'
+                          : '#cbd5e1',
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[styles.progressBarFill, { width: `${progressPercent}%` }]}
+                    />
+                  </View>
+                </View>
+
+                {/* SECTION HEADER */}
+                <View style={styles.sectionHeader}>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                    {t('home.todaysHabits')}
+                  </Text>
+                  <TouchableOpacity
+                    style={[styles.btnAdd, { backgroundColor: colors.primary }]}
+                    onPress={() => router.push('/add_habit')}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.btnAddText}>{t('home.addNew')}</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* HABIT LIST */}
+                {habits.length === 0 ? (
+                  <View
+                    style={[
+                      styles.emptyCard,
+                      { backgroundColor: colors.cardBg, borderColor: colors.border },
+                    ]}
+                  >
+                    <Text style={[styles.habitMeta, { color: colors.textMuted }]}>
+                      {t('home.noHabits')}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.habitList}>
+                    {habits.map((item) => (
                       <View
+                        key={item.id}
                         style={[
-                          styles.badge,
-                          item.category === 'code' && styles.badgeCode,
-                          item.category === 'study' && styles.badgeStudy,
-                          item.category === 'health' && styles.badgeHealth,
+                          styles.habitCard,
+                          { backgroundColor: colors.cardBg, borderColor: colors.border },
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.badgeText,
-                            item.category === 'code' && styles.badgeTextCode,
-                            item.category === 'study' && styles.badgeTextStudy,
-                            item.category === 'health' && styles.badgeTextHealth,
-                          ]}
-                        >
-                          {item.categoryLabel}
-                        </Text>
+                        <View style={styles.habitDetails}>
+                          <View style={styles.habitTitleRow}>
+                            <Text style={[styles.habitName, { color: colors.text }]}>
+                              {item.name}
+                            </Text>
+                            <View
+                              style={[
+                                styles.badge,
+                                {
+                                  backgroundColor: isDark
+                                    ? 'rgba(99, 102, 241, 0.2)'
+                                    : '#eef2ff',
+                                  borderColor: isDark
+                                    ? 'rgba(99, 102, 241, 0.35)'
+                                    : '#c7d2fe',
+                                },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.badgeText,
+                                  { color: isDark ? '#a5b4fc' : '#4338ca' },
+                                ]}
+                              >
+                                {item.categoryLabel}
+                              </Text>
+                            </View>
+                          </View>
+                          <Text style={[styles.habitMeta, { color: colors.textMuted }]}>
+                            {item.frequency} • {item.streak} {t('home.days')}
+                          </Text>
+                        </View>
+
+                        {item.done ? (
+                          <TouchableOpacity
+                            style={[
+                              styles.btnCheck,
+                              {
+                                backgroundColor: colors.badgeBg,
+                                borderColor: 'transparent',
+                              },
+                            ]}
+                            disabled
+                          >
+                            <Text
+                              style={[styles.btnCheckDoneText, { color: colors.textMuted }]}
+                            >
+                              {t('home.completed')}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : (
+                          <TouchableOpacity
+                            style={styles.btnCheck}
+                            onPress={() => handleCompleteHabit(item.id)}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={styles.btnCheckText}>{t('home.complete')}</Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
-                    </View>
-                    <Text style={styles.habitMeta}>{item.meta}</Text>
+                    ))}
+                  </View>
+                )}
+              </View>
+
+              {/* RIGHT COLUMN: TRIBE STATUS */}
+              <View style={styles.rightColumn}>
+                <View
+                  style={[
+                    styles.tribeCard,
+                    { backgroundColor: colors.cardBg, borderColor: colors.border },
+                  ]}
+                >
+                  <View style={[styles.sectionHeader, { marginBottom: 12 }]}>
+                    <Text
+                      style={[
+                        styles.sectionTitle,
+                        { fontSize: 15, color: colors.text },
+                      ]}
+                    >
+                      {t('home.tribeMembers')}
+                    </Text>
                   </View>
 
-                  {item.done ? (
-                    <TouchableOpacity style={[styles.btnCheck, styles.btnCheckDone]} disabled>
-                      <Text style={styles.btnCheckDoneText}>Tamamlandı ✓</Text>
-                    </TouchableOpacity>
+                  {tribeMembers.length === 0 ? (
+                    <Text style={[styles.habitMeta, { color: colors.textMuted }]}>
+                      {t('profile.noMembers')}
+                    </Text>
                   ) : (
-                    <TouchableOpacity
-                      style={styles.btnCheck}
-                      onPress={() => handleCompleteHabit(item.id)}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.btnCheckText}>Tamamla ✓</Text>
-                    </TouchableOpacity>
+                    tribeMembers.map((member, idx) => (
+                      <View
+                        key={member.studentId || idx}
+                        style={[
+                          styles.tribeMember,
+                          {
+                            borderBottomColor: colors.border,
+                            borderBottomWidth: idx === tribeMembers.length - 1 ? 0 : 1,
+                          },
+                        ]}
+                      >
+                        <View style={styles.memberInfo}>
+                          <View
+                            style={[
+                              styles.memberAvatar,
+                              { backgroundColor: isDark ? '#334155' : '#e2e8f0' },
+                            ]}
+                          >
+                            <Text
+                              style={[styles.memberAvatarText, { color: colors.text }]}
+                            >
+                              {member.studentId.slice(0, 2) || 'U'}
+                            </Text>
+                          </View>
+                          <View>
+                            <Text style={[styles.memberName, { color: colors.text }]}>
+                              {member.studentId}
+                            </Text>
+                            <Text
+                              style={
+                                member.isActive
+                                  ? styles.memberStatusActive
+                                  : [styles.memberStatus, { color: colors.textMuted }]
+                              }
+                            >
+                              {member.completedText}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+                    ))
                   )}
                 </View>
-              ))}
-            </View>
-          </View>
-
-          {/* RIGHT COLUMN: TRIBE STATUS */}
-          <View style={styles.rightColumn}>
-            <View style={styles.tribeCard}>
-              <View style={[styles.sectionHeader, { marginBottom: 12 }]}>
-                <Text style={[styles.sectionTitle, { fontSize: 15 }]}>Grup Üyeleri (Tribe)</Text>
-              </View>
-
-              <View style={styles.tribeMember}>
-                <View style={styles.memberInfo}>
-                  <View style={styles.memberAvatar}>
-                    <Text style={styles.memberAvatarText}>23</Text>
-                  </View>
-                  <View>
-                    <Text style={styles.memberName}>230508016</Text>
-                    <Text style={styles.memberStatusActive}>3/3 Tamamladı 🔥</Text>
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.tribeMember}>
-                <View style={styles.memberInfo}>
-                  <View style={styles.memberAvatar}>
-                    <Text style={styles.memberAvatarText}>22</Text>
-                  </View>
-                  <View>
-                    <Text style={styles.memberName}>220504010</Text>
-                    <Text style={styles.memberStatus}>2/3 Tamamladı</Text>
-                  </View>
-                </View>
-              </View>
-
-              <View style={[styles.tribeMember, { borderBottomWidth: 0 }]}>
-                <View style={styles.memberInfo}>
-                  <View style={styles.memberAvatar}>
-                    <Text style={styles.memberAvatarText}>22</Text>
-                  </View>
-                  <View>
-                    <Text style={styles.memberName}>220504011</Text>
-                    <Text style={styles.memberStatus}>1/3 Tamamladı</Text>
-                  </View>
-                </View>
               </View>
             </View>
-          </View>
-        </View>
+          </>
+        )}
       </View>
     </ScrollView>
   );
@@ -258,7 +500,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   scrollWrapper: {
     flex: 1,
-    backgroundColor: '#090d16',
   },
   outerContainer: {
     paddingVertical: 24,
@@ -268,9 +509,7 @@ const styles = StyleSheet.create({
   appContainer: {
     width: '100%',
     maxWidth: 960,
-    backgroundColor: 'rgba(22, 30, 46, 0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 16,
     padding: 24,
   },
@@ -280,7 +519,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
     marginBottom: 24,
   },
   brand: {
@@ -291,7 +529,6 @@ const styles = StyleSheet.create({
   brandLogo: {
     width: 42,
     height: 42,
-    backgroundColor: '#6366f1',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -302,19 +539,15 @@ const styles = StyleSheet.create({
   brandTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#f8fafc',
   },
   brandSubtitle: {
     fontSize: 11,
-    color: '#94a3b8',
   },
   userProfile: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 30,
@@ -335,11 +568,13 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#f8fafc',
   },
   userId: {
     fontSize: 11,
-    color: '#94a3b8',
+  },
+  centerBox: {
+    paddingVertical: 60,
+    alignItems: 'center',
   },
   metricsGrid: {
     flexDirection: 'row',
@@ -350,9 +585,7 @@ const styles = StyleSheet.create({
   metricCard: {
     flex: 1,
     minWidth: 160,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 14,
     padding: 16,
   },
@@ -364,7 +597,6 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 12,
-    color: '#94a3b8',
   },
   metricIcon: {
     fontSize: 14,
@@ -372,7 +604,6 @@ const styles = StyleSheet.create({
   metricValue: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#f8fafc',
   },
   metricSub: {
     fontSize: 11,
@@ -390,9 +621,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   progressBanner: {
-    backgroundColor: 'rgba(99, 102, 241, 0.15)',
     borderWidth: 1,
-    borderColor: 'rgba(99, 102, 241, 0.25)',
     borderRadius: 14,
     padding: 18,
     marginBottom: 20,
@@ -405,7 +634,6 @@ const styles = StyleSheet.create({
   progressTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#f8fafc',
   },
   progressPercentText: {
     fontSize: 14,
@@ -414,7 +642,6 @@ const styles = StyleSheet.create({
   },
   progressBarBg: {
     height: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: 20,
     overflow: 'hidden',
   },
@@ -432,10 +659,8 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#f8fafc',
   },
   btnAdd: {
-    backgroundColor: '#6366f1',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
@@ -445,13 +670,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  emptyCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 20,
+    alignItems: 'center',
+  },
   habitList: {
     gap: 12,
   },
   habitCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.7)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 12,
     padding: 16,
     flexDirection: 'row',
@@ -471,7 +700,6 @@ const styles = StyleSheet.create({
   habitName: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#f8fafc',
   },
   badge: {
     paddingHorizontal: 8,
@@ -479,28 +707,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 1,
   },
-  badgeCode: {
-    backgroundColor: 'rgba(139, 92, 246, 0.2)',
-    borderColor: 'rgba(139, 92, 246, 0.3)',
-  },
-  badgeStudy: {
-    backgroundColor: 'rgba(59, 130, 246, 0.2)',
-    borderColor: 'rgba(59, 130, 246, 0.3)',
-  },
-  badgeHealth: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
-    borderColor: 'rgba(16, 185, 129, 0.3)',
-  },
   badgeText: {
     fontSize: 11,
     fontWeight: '700',
   },
-  badgeTextCode: { color: '#c084fc' },
-  badgeTextStudy: { color: '#60a5fa' },
-  badgeTextHealth: { color: '#34d399' },
   habitMeta: {
     fontSize: 12,
-    color: '#94a3b8',
     marginTop: 4,
   },
   btnCheck: {
@@ -516,19 +728,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  btnCheckDone: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderColor: 'transparent',
-  },
   btnCheckDoneText: {
-    color: '#94a3b8',
     fontSize: 13,
     fontWeight: '600',
   },
   tribeCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 14,
     padding: 16,
     marginTop: 10,
@@ -538,8 +743,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
   },
   memberInfo: {
     flexDirection: 'row',
@@ -550,19 +753,16 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: '#334155',
     alignItems: 'center',
     justifyContent: 'center',
   },
   memberAvatarText: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#ffffff',
   },
   memberName: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#f8fafc',
   },
   memberStatusActive: {
     fontSize: 11,
@@ -571,6 +771,5 @@ const styles = StyleSheet.create({
   },
   memberStatus: {
     fontSize: 11,
-    color: '#94a3b8',
   },
 });

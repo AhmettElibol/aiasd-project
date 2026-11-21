@@ -1,6 +1,6 @@
 // serves: REQ-009
 // POST /chat
-import React, { useState } from 'react';
+import React, { useState, useRef, ComponentRef } from 'react';
 import {
   View,
   Text,
@@ -9,8 +9,13 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { getAuthToken } from '@/constants/auth';
+import { useTheme } from '../context/ThemeContext';
 
 const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -18,17 +23,61 @@ interface ChatMessage {
   id: string;
   question: string;
   answer: string;
+  timestamp: string;
 }
 
+const QUICK_PROMPTS: Record<'tr' | 'en' | 'de' | 'ar' | 'fr', string[]> = {
+  tr: [
+    'Bu hafta çalışma serimi nasıl koruyabilirim?',
+    'En zayıf alışkanlığım için tavsiye ver.',
+    'Bugünkü hedeflerim için kısa bir plan yap.',
+  ],
+  en: [
+    'How can I protect my study streak this week?',
+    'Give me advice for my weakest habit.',
+    'Create a quick plan for today’s goals.',
+  ],
+  de: [
+    'Wie kann ich meine Lernserie diese Woche halten?',
+    'Gib mir Tipps für meine schwächste Gewohnheit.',
+    'Erstelle einen kurzen Plan für heute.',
+  ],
+  ar: [
+    'كيف أحافظ على سلسلة دراستي هذا الأسبوع؟',
+    'أعطني نصيحة لأضعف عادة لدي.',
+    'ضع خطة سريعة لأهداف اليوم.',
+  ],
+  fr: [
+    'Comment maintenir ma série d’étude cette semaine ?',
+    'Donne-moi un conseil pour mon habitude la plus faible.',
+    'Fais un plan rapide pour mes objectifs du jour.',
+  ],
+};
+
 export default function ChatScreen() {
+  const { colors, isDark } = useTheme();
+  const { t, i18n } = useTranslation();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const lang = (['tr', 'en', 'de', 'ar', 'fr'].includes(i18n.language)
+    ? i18n.language
+    : 'en') as 'tr' | 'en' | 'de' | 'ar' | 'fr';
+
   const [message, setMessage] = useState('');
   const [history, setHistory] = useState<ChatMessage[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSend = async () => {
-    const trimmed = message.trim();
+  const formatTime = () => {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes()
+    ).padStart(2, '0')}`;
+  };
+
+  const handleSend = async (overrideText?: string) => {
+    const trimmed = (overrideText ?? message).trim();
     if (!trimmed) {
       setErrorMsg('Please enter a question for the AI Coach.');
       return;
@@ -42,6 +91,7 @@ export default function ChatScreen() {
 
     setErrorMsg('');
     setLoading(true);
+    if (!overrideText) setMessage('');
 
     try {
       const res = await fetch(`${SERVER_URL}/chat`, {
@@ -73,17 +123,22 @@ export default function ChatScreen() {
       }
 
       setHistory((prev) => [
+        ...prev,
         {
           id: String(Date.now()),
           question: trimmed,
           answer: data.answer || '',
+          timestamp: formatTime(),
         },
-        ...prev,
       ]);
+
       if (typeof data.remaining_today === 'number') {
         setRemainingToday(data.remaining_today);
       }
-      setMessage('');
+
+      setTimeout(() => {
+        scrollRef.current?.scrollToEnd({ animated: true });
+      }, 120);
     } catch {
       setErrorMsg('503: Cannot reach server. Check your connection and try again.');
     } finally {
@@ -92,119 +147,540 @@ export default function ChatScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>HabitTribe AI Coach</Text>
-      <Text style={styles.subtitle}>
-        Personalized study advice from your own habit and streak records.
-      </Text>
-
-      <View style={styles.card}>
-        <Text style={styles.label}>Your question</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="How can I protect my study streak this week?"
-          placeholderTextColor="#94a3b8"
-          value={message}
-          onChangeText={(text) => {
-            setMessage(text);
-            setErrorMsg('');
-          }}
-          multiline
-        />
-
-        {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
-
-        <TouchableOpacity
-          style={styles.button}
-          onPress={handleSend}
-          disabled={loading}
-          activeOpacity={0.8}
-        >
-          {loading ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Text style={styles.buttonText}>Send</Text>
-          )}
-        </TouchableOpacity>
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: colors.bg }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      {/* TOP COACH HEADER */}
+      <View
+        style={[
+          styles.topHeader,
+          {
+            backgroundColor: colors.containerBg,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
+        <View style={styles.headerLeft}>
+          <View style={[styles.botAvatar, { backgroundColor: colors.primary }]}>
+            <Ionicons name="sparkles" size={20} color="#ffffff" />
+          </View>
+          <View style={styles.headerTextWrap}>
+            <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+              {t('chat.title')}
+            </Text>
+            <View style={styles.statusRow}>
+              <View style={styles.onlineDot} />
+              <Text
+                style={[styles.subtitle, { color: colors.textMuted }]}
+                numberOfLines={1}
+              >
+                {t('chat.subtitle')}
+              </Text>
+            </View>
+          </View>
+        </View>
 
         {remainingToday !== null ? (
-          <Text style={styles.limitText}>
-            Remaining messages today: {remainingToday} / 20
-          </Text>
+          <View
+            style={[
+              styles.quotaPill,
+              {
+                backgroundColor: isDark
+                  ? 'rgba(99, 102, 241, 0.2)'
+                  : '#eef2ff',
+                borderColor: isDark
+                  ? 'rgba(99, 102, 241, 0.35)'
+                  : '#c7d2fe',
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.quotaText,
+                { color: isDark ? '#a5b4fc' : '#4338ca' },
+              ]}
+            >
+              {remainingToday}/20
+            </Text>
+          </View>
         ) : null}
       </View>
 
-      {history.map((item) => (
-        <View key={item.id} style={styles.answerCard}>
-          <Text style={styles.questionText}>You: {item.question}</Text>
-          <View style={styles.divider} />
-          <Text style={styles.aiBadge}>AI answer</Text>
-          <Text style={styles.answerText}>{item.answer}</Text>
+      {/* MESSAGES FEED */}
+      <ScrollView
+        ref={scrollRef}
+        style={styles.chatFeed}
+        contentContainerStyle={styles.chatFeedContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* WELCOME & QUICK PROMPTS */}
+        {history.length === 0 ? (
+          <View
+            style={[
+              styles.welcomeCard,
+              {
+                backgroundColor: colors.containerBg,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.welcomeIconBox,
+                {
+                  backgroundColor: isDark
+                    ? 'rgba(99, 102, 241, 0.18)'
+                    : '#eef2ff',
+                },
+              ]}
+            >
+              <Ionicons name="sparkles" size={26} color={colors.primary} />
+            </View>
+            <Text style={[styles.welcomeTitle, { color: colors.text }]}>
+              {t('chat.title')}
+            </Text>
+            <Text style={[styles.welcomeDesc, { color: colors.textMuted }]}>
+              {t('chat.subtitle')}
+            </Text>
+
+            <View style={styles.promptsWrap}>
+              {QUICK_PROMPTS[lang].map((prompt) => (
+                <TouchableOpacity
+                  key={prompt}
+                  style={[
+                    styles.promptChip,
+                    {
+                      backgroundColor: colors.cardBg,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  onPress={() => handleSend(prompt)}
+                  disabled={loading}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons
+                    name="chatbubble-ellipses-outline"
+                    size={15}
+                    color={colors.primary}
+                  />
+                  <Text
+                    style={[styles.promptChipText, { color: colors.text }]}
+                  >
+                    {prompt}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {/* CONVERSATION BUBBLES */}
+        {history.map((item) => (
+          <View key={item.id} style={styles.exchangeGroup}>
+            {/* USER BUBBLE (RIGHT) */}
+            <View style={styles.userRow}>
+              <View
+                style={[styles.userBubble, { backgroundColor: colors.primary }]}
+              >
+                <Text style={styles.userBubbleText}>{item.question}</Text>
+                <Text style={styles.userTimeText}>{item.timestamp}</Text>
+              </View>
+            </View>
+
+            {/* AI BUBBLE (LEFT) */}
+            <View style={styles.aiRow}>
+              <View
+                style={[
+                  styles.aiMiniAvatar,
+                  {
+                    backgroundColor: isDark
+                      ? 'rgba(99, 102, 241, 0.2)'
+                      : '#eef2ff',
+                  },
+                ]}
+              >
+                <Ionicons name="sparkles" size={14} color={colors.primary} />
+              </View>
+              <View
+                style={[
+                  styles.aiBubble,
+                  {
+                    backgroundColor: colors.containerBg,
+                    borderColor: isDark
+                      ? 'rgba(99, 102, 241, 0.35)'
+                      : '#c7d2fe',
+                  },
+                ]}
+              >
+                <View style={styles.aiHeaderRow}>
+                  <Text
+                    style={[
+                      styles.aiBadge,
+                      { color: isDark ? '#818cf8' : '#4f46e5' },
+                    ]}
+                  >
+                    {t('chat.aiAnswer')}
+                  </Text>
+                  <Text style={[styles.aiTimeText, { color: colors.textMuted }]}>
+                    {item.timestamp}
+                  </Text>
+                </View>
+                <Text style={[styles.answerText, { color: colors.text }]}>
+                  {item.answer}
+                </Text>
+              </View>
+            </View>
+          </View>
+        ))}
+
+        {/* TYPING INDICATOR */}
+        {loading ? (
+          <View style={styles.aiRow}>
+            <View
+              style={[
+                styles.aiMiniAvatar,
+                {
+                  backgroundColor: isDark
+                    ? 'rgba(99, 102, 241, 0.2)'
+                    : '#eef2ff',
+                },
+              ]}
+            >
+              <Ionicons name="sparkles" size={14} color={colors.primary} />
+            </View>
+            <View
+              style={[
+                styles.typingBubble,
+                {
+                  backgroundColor: colors.containerBg,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text style={[styles.typingText, { color: colors.textMuted }]}>
+                AI...
+              </Text>
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* ERROR BANNER */}
+      {errorMsg ? (
+        <View style={styles.errorBanner}>
+          <Ionicons name="alert-circle" size={16} color="#ef4444" />
+          <Text style={styles.errorText}>{errorMsg}</Text>
         </View>
-      ))}
-    </ScrollView>
+      ) : null}
+
+      {/* BOTTOM INPUT BAR */}
+      <View
+        style={[
+          styles.inputBarWrapper,
+          {
+            backgroundColor: colors.containerBg,
+            borderTopColor: colors.border,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.inputContainer,
+            {
+              backgroundColor: colors.cardInnerBg,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <TextInput
+            style={[styles.input, { color: colors.text }]}
+            placeholder={t('chat.placeholder')}
+            placeholderTextColor={colors.textMuted}
+            value={message}
+            onChangeText={(text) => {
+              setMessage(text);
+              if (errorMsg) setErrorMsg('');
+            }}
+            multiline
+            maxLength={500}
+          />
+          <TouchableOpacity
+            style={[
+              styles.sendButton,
+              {
+                backgroundColor:
+                  message.trim() && !loading
+                    ? colors.primary
+                    : isDark
+                    ? '#334155'
+                    : '#cbd5e1',
+              },
+            ]}
+            onPress={() => handleSend()}
+            disabled={loading || !message.trim()}
+            activeOpacity={0.8}
+          >
+            {loading ? (
+              <ActivityIndicator size="small" color="#ffffff" />
+            ) : (
+              <Ionicons name="send" size={18} color="#ffffff" />
+            )}
+          </TouchableOpacity>
+        </View>
+
+        {remainingToday !== null ? (
+          <Text style={[styles.limitText, { color: colors.textMuted }]}>
+            {t('chat.remaining')}: {remainingToday} / 20
+          </Text>
+        ) : null}
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f7fb' },
-  content: { padding: 20, paddingTop: 48, paddingBottom: 40 },
-  title: { fontSize: 24, fontWeight: '800', color: '#1e293b', marginBottom: 6 },
-  subtitle: { fontSize: 14, color: '#64748b', marginBottom: 20 },
-  card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    marginBottom: 16,
+  screen: {
+    flex: 1,
   },
-  label: { fontSize: 13, fontWeight: '700', color: '#334155', marginBottom: 8 },
-  input: {
-    minHeight: 84,
+  topHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: Platform.OS === 'android' ? 40 : 52,
+    paddingBottom: 14,
+    paddingHorizontal: 18,
+    borderBottomWidth: 1,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  botAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTextWrap: {
+    flex: 1,
+  },
+  title: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  onlineDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#10b981',
+  },
+  subtitle: {
+    fontSize: 12,
+    flex: 1,
+  },
+  quotaPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    marginLeft: 8,
+  },
+  quotaText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  chatFeed: {
+    flex: 1,
+  },
+  chatFeedContent: {
+    padding: 16,
+    paddingBottom: 24,
+  },
+  welcomeCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 22,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  welcomeIconBox: {
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  welcomeTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  welcomeDesc: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
+    marginBottom: 18,
+  },
+  promptsWrap: {
+    width: '100%',
+    gap: 8,
+  },
+  promptChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
     borderRadius: 12,
-    padding: 12,
-    fontSize: 14,
-    color: '#1e293b',
-    textAlignVertical: 'top',
-    marginBottom: 12,
+    borderWidth: 1,
   },
-  errorText: {
-    color: '#dc2626',
+  promptChipText: {
     fontSize: 13,
     fontWeight: '600',
-    marginBottom: 10,
+    flex: 1,
   },
-  button: {
-    backgroundColor: '#4f46e5',
-    borderRadius: 12,
-    paddingVertical: 13,
-    alignItems: 'center',
+  exchangeGroup: {
+    marginBottom: 18,
+    gap: 10,
   },
-  buttonText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
-  limitText: {
-    marginTop: 10,
-    fontSize: 12,
-    color: '#64748b',
+  userRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  userBubble: {
+    maxWidth: '82%',
+    borderRadius: 18,
+    borderBottomRightRadius: 4,
+    paddingVertical: 11,
+    paddingHorizontal: 15,
+  },
+  userBubbleText: {
+    color: '#ffffff',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  userTimeText: {
+    color: 'rgba(255, 255, 255, 0.75)',
+    fontSize: 10,
     textAlign: 'right',
+    marginTop: 4,
   },
-  answerCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 18,
+  aiRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  aiMiniAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  aiBubble: {
+    flex: 1,
+    maxWidth: '86%',
+    borderRadius: 18,
+    borderTopLeftRadius: 4,
     borderWidth: 1,
-    borderColor: '#c7d2fe',
-    marginBottom: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 15,
   },
-  questionText: { fontSize: 13, fontWeight: '700', color: '#475569' },
-  divider: { height: 1, backgroundColor: '#e2e8f0', marginVertical: 10 },
-  aiBadge: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#4f46e5',
+  aiHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 6,
   },
-  answerText: { fontSize: 14, color: '#1e293b', lineHeight: 21 },
+  aiBadge: {
+    fontSize: 11,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  aiTimeText: {
+    fontSize: 10,
+  },
+  answerText: {
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  typingBubble: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  typingText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  errorText: {
+    color: '#ef4444',
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
+  },
+  inputBarWrapper: {
+    borderTopWidth: 1,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 12,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    borderWidth: 1,
+    borderRadius: 22,
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingVertical: 6,
+    gap: 8,
+  },
+  input: {
+    flex: 1,
+    maxHeight: 100,
+    minHeight: 36,
+    fontSize: 14,
+    paddingTop: 6,
+    paddingBottom: 6,
+  },
+  sendButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  limitText: {
+    fontSize: 11,
+    textAlign: 'right',
+    marginTop: 6,
+    marginRight: 4,
+  },
 });

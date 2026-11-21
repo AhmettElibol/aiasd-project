@@ -1,166 +1,407 @@
 // serves: REQ-003
-import React from 'react';
+// GET /auth/me
+// GET /habits
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { getAuthToken } from '@/constants/auth';
+import { useTheme } from '../context/ThemeContext';
+
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+
+const DAY_LABELS: Record<'tr' | 'en' | 'de' | 'ar' | 'fr', string[]> = {
+  tr: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+  ar: ['إث', 'ثل', 'أر', 'خم', 'جم', 'سب', 'أح'],
+  fr: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+};
+
+interface DayBar {
+  day: string;
+  val: number;
+  heightPct: number;
+}
+
+interface CategoryItem {
+  label: string;
+  percent: number;
+}
 
 export default function StatsScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
+  const { t, i18n } = useTranslation();
 
-  const chartData = [
-    { day: 'Pzt', val: 3, heightPct: '75%' },
-    { day: 'Sal', val: 4, heightPct: '100%' },
-    { day: 'Çar', val: 2, heightPct: '50%' },
-    { day: 'Per', val: 3, heightPct: '75%' },
-    { day: 'Cum', val: 4, heightPct: '100%' },
-    { day: 'Cmt', val: 1, heightPct: '25%' },
-    { day: 'Paz', val: 3, heightPct: '75%' },
-  ];
+  const lang = (['tr', 'en', 'de', 'ar', 'fr'].includes(i18n.language)
+    ? i18n.language
+    : 'en') as 'tr' | 'en' | 'de' | 'ar' | 'fr';
+
+  const [userName, setUserName] = useState('');
+  const [weeklyCompleted, setWeeklyCompleted] = useState(0);
+  const [longestStreak, setLongestStreak] = useState(0);
+  const [successRate, setSuccessRate] = useState(0);
+  const [rawDailyVals, setRawDailyVals] = useState<number[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchStats = useCallback(async () => {
+    setLoading(true);
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        setRawDailyVals([]);
+        setCategories([]);
+        return;
+      }
+
+      const headers = { Authorization: `Bearer ${token}` };
+
+      const [meRes, statsRes, habitsRes] = await Promise.all([
+        fetch(`${SERVER_URL}/auth/me`, { headers }).catch(() => null),
+        fetch(`${SERVER_URL}/stats`, { headers }).catch(() => null),
+        fetch(`${SERVER_URL}/habits`, { headers }).catch(() => null),
+      ]);
+
+      if (meRes && meRes.ok) {
+        const meData = await meRes.json();
+        const emailStr = meData.email || '';
+        const derived =
+          meData.name ||
+          meData.full_name ||
+          (emailStr.includes('@') ? emailStr.split('@')[0] : '');
+        setUserName(
+          derived ? derived.charAt(0).toUpperCase() + derived.slice(1) : ''
+        );
+      }
+
+      if (statsRes && statsRes.ok) {
+        const sData = await statsRes.json();
+        setWeeklyCompleted(Number(sData.weekly_completed ?? 0));
+        setLongestStreak(Number(sData.longest_streak ?? 0));
+        setSuccessRate(Number(sData.success_rate ?? 0));
+
+        if (Array.isArray(sData.daily)) {
+          setRawDailyVals(sData.daily.map((d: any) => Number(d.val || 0)));
+        }
+
+        if (Array.isArray(sData.categories)) {
+          setCategories(
+            sData.categories.map((c: any) => ({
+              label: c.label || c.category,
+              percent: Number(c.percent || 0),
+            }))
+          );
+        }
+      } else if (habitsRes && habitsRes.ok) {
+        const hData = await habitsRes.json();
+        const list = Array.isArray(hData) ? hData : hData.habits || hData.items || [];
+
+        const completedToday = list.filter(
+          (h: any) => Boolean(h.completed ?? h.completed_today ?? h.done)
+        ).length;
+        const maxStrk = list.reduce(
+          (m: number, h: any) => Math.max(m, Number(h.streak ?? h.current_streak ?? 0)),
+          0
+        );
+        const rate = list.length > 0 ? Math.round((completedToday / list.length) * 100) : 0;
+
+        setWeeklyCompleted(completedToday);
+        setLongestStreak(maxStrk);
+        setSuccessRate(rate);
+
+        const todayIdx = (new Date().getDay() + 6) % 7;
+        setRawDailyVals(
+          Array.from({ length: 7 }, (_, idx) => (idx === todayIdx ? completedToday : 0))
+        );
+
+        const catMap: Record<string, { total: number; done: number }> = {};
+        list.forEach((h: any) => {
+          const cat = h.category || 'General';
+          if (!catMap[cat]) catMap[cat] = { total: 0, done: 0 };
+          catMap[cat].total += 1;
+          if (h.completed ?? h.completed_today ?? h.done) catMap[cat].done += 1;
+        });
+
+        setCategories(
+          Object.entries(catMap).map(([label, info]) => ({
+            label,
+            percent: Math.round((info.done / info.total) * 100),
+          }))
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchStats();
+    }, [fetchStats])
+  );
+
+  const maxBarVal = Math.max(...rawDailyVals, 1);
+  const chartData: DayBar[] = rawDailyVals.map((val, idx) => ({
+    day: DAY_LABELS[lang][idx] || DAY_LABELS.en[idx],
+    val,
+    heightPct: Math.round((val / maxBarVal) * 100),
+  }));
+
+  const avatarLetter = userName ? userName.charAt(0).toUpperCase() : '?';
 
   return (
-    <ScrollView style={styles.scrollWrapper} contentContainerStyle={styles.outerContainer}>
-      <View style={styles.appContainer}>
+    <ScrollView
+      style={[styles.scrollWrapper, { backgroundColor: colors.bg }]}
+      contentContainerStyle={styles.outerContainer}
+    >
+      <View
+        style={[
+          styles.appContainer,
+          { backgroundColor: colors.containerBg, borderColor: colors.border },
+        ]}
+      >
         {/* TOP HEADER */}
-        <View style={styles.header}>
+        <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <View style={styles.brand}>
-            <View style={styles.brandLogo}>
+            <View style={[styles.brandLogo, { backgroundColor: colors.primary }]}>
               <Text style={styles.logoEmoji}>🔥</Text>
             </View>
             <View>
-              <Text style={styles.brandTitle}>HabitTribe</Text>
-              <Text style={styles.brandSubtitle}>Progress & Analytics</Text>
+              <Text style={[styles.brandTitle, { color: colors.text }]}>HabitTribe</Text>
+              <Text style={[styles.brandSubtitle, { color: colors.textMuted }]}>
+                {t('stats.subtitle')}
+              </Text>
             </View>
           </View>
 
-          <View style={styles.userProfileBadge}>
+          <View
+            style={[
+              styles.userProfileBadge,
+              { backgroundColor: colors.badgeBg, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.avatarSm}>
-              <Text style={styles.avatarSmText}>A</Text>
+              <Text style={styles.avatarSmText}>{avatarLetter}</Text>
             </View>
-            <Text style={styles.userProfileName}>Ahmet</Text>
+            <Text style={[styles.userProfileName, { color: colors.text }]}>
+              {userName || t('home.guest')}
+            </Text>
           </View>
         </View>
 
         {/* OVERVIEW TITLE */}
         <View style={styles.overviewHeader}>
-          <Text style={styles.overviewTitle}>Haftalık İlerleme Özeti (Weekly Progress)</Text>
-          <Text style={styles.overviewSubtitle}>
-            Son 7 gün içindeki alışkanlık performansı ve seri verileri.
+          <Text style={[styles.overviewTitle, { color: colors.text }]}>
+            {t('stats.overviewTitle')}
+          </Text>
+          <Text style={[styles.overviewSubtitle, { color: colors.textMuted }]}>
+            {t('stats.overviewSubtitle')}
           </Text>
         </View>
 
-        {/* SUMMARY METRICS GRID */}
-        <View style={styles.metricsGrid}>
-          <View style={styles.metricCard}>
-            <View style={styles.metricHeader}>
-              <Text style={styles.metricLabel}>Bu Haftalık Tamamlanan</Text>
-              <Text style={styles.metricIcon}>✅</Text>
-            </View>
-            <Text style={styles.metricValue}>8 Alışkanlık</Text>
-            <Text style={styles.metricSub}>Haftalık hedefin %88'i</Text>
+        {loading ? (
+          <View style={styles.centerBox}>
+            <ActivityIndicator size="large" color={colors.primary} />
           </View>
-
-          <View style={styles.metricCard}>
-            <View style={styles.metricHeader}>
-              <Text style={styles.metricLabel}>En Uzun Aktif Seri</Text>
-              <Text style={styles.metricIcon}>🔥</Text>
-            </View>
-            <Text style={styles.metricValue}>5 Gün</Text>
-            <Text style={styles.metricSub}>Kesintisiz devam ediyor</Text>
-          </View>
-
-          <View style={styles.metricCard}>
-            <View style={styles.metricHeader}>
-              <Text style={styles.metricLabel}>Genel Başarı Oranı</Text>
-              <Text style={styles.metricIcon}>📊</Text>
-            </View>
-            <Text style={styles.metricValue}>%85</Text>
-            <Text style={styles.metricSub}>Geçen haftaya göre +%12</Text>
-          </View>
-        </View>
-
-        {/* WEEKLY ACTIVITY CHART */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionTitleRow}>
-            <Text style={styles.sectionTitle}>Son 7 Günlük Aktivite Grafiği</Text>
-            <Text style={styles.sectionSubTitle}>Tamamlanan Görev Sayısı</Text>
-          </View>
-
-          <View style={styles.chartContainer}>
-            {chartData.map((item, index) => (
-              <View key={index} style={styles.chartBarGroup}>
-                <Text style={styles.barValue}>{item.val}</Text>
-                <View style={styles.barWrapper}>
-                  <View style={[styles.barFill, { height: item.heightPct }]} />
+        ) : (
+          <>
+            {/* SUMMARY METRICS GRID */}
+            <View style={styles.metricsGrid}>
+              <View
+                style={[
+                  styles.metricCard,
+                  { backgroundColor: colors.cardBg, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.metricHeader}>
+                  <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                    {t('stats.completed')}
+                  </Text>
+                  <Text style={styles.metricIcon}>✅</Text>
                 </View>
-                <Text style={styles.barLabel}>{item.day}</Text>
+                <Text style={[styles.metricValue, { color: colors.text }]}>
+                  {weeklyCompleted}
+                </Text>
+                <Text style={styles.metricSub}>{t('habits.todaysRoutine')}</Text>
               </View>
-            ))}
-          </View>
-        </View>
 
-        {/* CATEGORY BREAKDOWN */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionTitleRow}>
-            <Text style={styles.sectionTitle}>Kategoriye Göre Tutarlılık</Text>
-          </View>
-
-          <View style={styles.breakdownList}>
-            {/* ITEM 1 */}
-            <View style={styles.breakdownItem}>
-              <View style={styles.breakdownInfo}>
-                <Text style={styles.breakdownText}>Kodlama & Yazılım (30 Dk Algoritma)</Text>
-                <Text style={styles.breakdownPercent}>%100</Text>
+              <View
+                style={[
+                  styles.metricCard,
+                  { backgroundColor: colors.cardBg, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.metricHeader}>
+                  <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                    {t('stats.longestStreak')}
+                  </Text>
+                  <Text style={styles.metricIcon}>🔥</Text>
+                </View>
+                <Text style={[styles.metricValue, { color: colors.text }]}>
+                  {longestStreak} {t('home.days')}
+                </Text>
+                <Text style={styles.metricSub}>{t('home.highestStreak')}</Text>
               </View>
-              <View style={styles.progressBarBg}>
-                <View style={[styles.progressBarFill, { width: '100%' }]} />
+
+              <View
+                style={[
+                  styles.metricCard,
+                  { backgroundColor: colors.cardBg, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.metricHeader}>
+                  <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+                    {t('stats.successRate')}
+                  </Text>
+                  <Text style={styles.metricIcon}>📊</Text>
+                </View>
+                <Text style={[styles.metricValue, { color: colors.text }]}>
+                  %{successRate}
+                </Text>
+                <Text style={styles.metricSub}>{t('home.completionRate')}</Text>
               </View>
             </View>
 
-            {/* ITEM 2 */}
-            <View style={styles.breakdownItem}>
-              <View style={styles.breakdownInfo}>
-                <Text style={styles.breakdownText}>Ders & Akademik (15 Sayfa Teknik Kitap)</Text>
-                <Text style={styles.breakdownPercent}>%80</Text>
+            {/* WEEKLY ACTIVITY CHART */}
+            <View
+              style={[
+                styles.sectionCard,
+                { backgroundColor: colors.cardBg, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.sectionTitleRow}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  {t('stats.weeklyChart')}
+                </Text>
+                <Text style={[styles.sectionSubTitle, { color: colors.textMuted }]}>
+                  {t('stats.completed')}
+                </Text>
               </View>
-              <View style={styles.progressBarBg}>
-                <View style={[styles.progressBarFill, { width: '80%' }]} />
-              </View>
+
+              {chartData.length === 0 ? (
+                <Text style={[styles.sectionSubTitle, { color: colors.textMuted }]}>
+                  {t('home.noHabits')}
+                </Text>
+              ) : (
+                <View
+                  style={[styles.chartContainer, { borderBottomColor: colors.border }]}
+                >
+                  {chartData.map((item, index) => (
+                    <View key={index} style={styles.chartBarGroup}>
+                      <Text style={[styles.barValue, { color: colors.text }]}>
+                        {item.val}
+                      </Text>
+                      <View
+                        style={[
+                          styles.barWrapper,
+                          {
+                            backgroundColor: isDark
+                              ? 'rgba(255, 255, 255, 0.05)'
+                              : '#e2e8f0',
+                          },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.barFill,
+                            {
+                              backgroundColor: colors.primary,
+                              height: `${Math.max(item.heightPct, item.val > 0 ? 12 : 0)}%`,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <Text style={[styles.barLabel, { color: colors.textMuted }]}>
+                        {item.day}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
 
-            {/* ITEM 3 */}
-            <View style={styles.breakdownItem}>
-              <View style={styles.breakdownInfo}>
-                <Text style={styles.breakdownText}>Sağlık & Yaşam (Su Tüketimi)</Text>
-                <Text style={styles.breakdownPercent}>%75</Text>
+            {/* CATEGORY BREAKDOWN */}
+            <View
+              style={[
+                styles.sectionCard,
+                { backgroundColor: colors.cardBg, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.sectionTitleRow}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  {t('stats.categoryBreakdown')}
+                </Text>
               </View>
-              <View style={styles.progressBarBg}>
-                <View style={[styles.progressBarFill, { width: '75%' }]} />
-              </View>
+
+              {categories.length === 0 ? (
+                <Text style={[styles.sectionSubTitle, { color: colors.textMuted }]}>
+                  {t('home.noHabits')}
+                </Text>
+              ) : (
+                <View style={styles.breakdownList}>
+                  {categories.map((cat) => (
+                    <View key={cat.label} style={styles.breakdownItem}>
+                      <View style={styles.breakdownInfo}>
+                        <Text style={[styles.breakdownText, { color: colors.text }]}>
+                          {cat.label}
+                        </Text>
+                        <Text style={styles.breakdownPercent}>%{cat.percent}</Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.progressBarBg,
+                          {
+                            backgroundColor: isDark
+                              ? 'rgba(255, 255, 255, 0.08)'
+                              : '#e2e8f0',
+                          },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.progressBarFill,
+                            { width: `${cat.percent}%` },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
-          </View>
-        </View>
+          </>
+        )}
 
         {/* BOTTOM QUICK LINKS */}
         <View style={styles.bottomNav}>
           <TouchableOpacity
-            style={styles.btnSecondary}
+            style={[
+              styles.btnSecondary,
+              { backgroundColor: colors.badgeBg, borderColor: colors.border },
+            ]}
             onPress={() => router.push('/habits')}
             activeOpacity={0.8}
           >
-            <Text style={styles.btnSecondaryText}>← Back to Habits</Text>
+            <Text style={[styles.btnSecondaryText, { color: colors.text }]}>
+              {t('stats.backToHabits')}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.btnPrimary}
+            style={[styles.btnPrimary, { backgroundColor: colors.primary }]}
             onPress={() => router.push('/home')}
             activeOpacity={0.8}
           >
-            <Text style={styles.btnPrimaryText}>Dashboard →</Text>
+            <Text style={styles.btnPrimaryText}>{t('stats.dashboard')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -171,7 +412,6 @@ export default function StatsScreen() {
 const styles = StyleSheet.create({
   scrollWrapper: {
     flex: 1,
-    backgroundColor: '#090d16',
   },
   outerContainer: {
     paddingVertical: 24,
@@ -181,9 +421,7 @@ const styles = StyleSheet.create({
   appContainer: {
     width: '100%',
     maxWidth: 960,
-    backgroundColor: 'rgba(22, 30, 46, 0.85)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 16,
     padding: 24,
   },
@@ -193,7 +431,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
     marginBottom: 20,
   },
   brand: {
@@ -204,7 +441,6 @@ const styles = StyleSheet.create({
   brandLogo: {
     width: 42,
     height: 42,
-    backgroundColor: '#6366f1',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -215,19 +451,15 @@ const styles = StyleSheet.create({
   brandTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#f8fafc',
   },
   brandSubtitle: {
     fontSize: 11,
-    color: '#94a3b8',
   },
   userProfileBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 30,
@@ -248,7 +480,6 @@ const styles = StyleSheet.create({
   userProfileName: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#f8fafc',
   },
   overviewHeader: {
     marginBottom: 20,
@@ -256,12 +487,14 @@ const styles = StyleSheet.create({
   overviewTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#f8fafc',
   },
   overviewSubtitle: {
     fontSize: 13,
-    color: '#94a3b8',
     marginTop: 4,
+  },
+  centerBox: {
+    paddingVertical: 60,
+    alignItems: 'center',
   },
   metricsGrid: {
     flexDirection: 'row',
@@ -272,9 +505,7 @@ const styles = StyleSheet.create({
   metricCard: {
     flex: 1,
     minWidth: 160,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 14,
     padding: 16,
   },
@@ -286,7 +517,6 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 12,
-    color: '#94a3b8',
   },
   metricIcon: {
     fontSize: 14,
@@ -294,7 +524,6 @@ const styles = StyleSheet.create({
   metricValue: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#f8fafc',
   },
   metricSub: {
     fontSize: 11,
@@ -302,9 +531,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   sectionCard: {
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 14,
     padding: 20,
     marginBottom: 20,
@@ -318,11 +545,9 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#f8fafc',
   },
   sectionSubTitle: {
     fontSize: 12,
-    color: '#94a3b8',
   },
   chartContainer: {
     flexDirection: 'row',
@@ -331,7 +556,6 @@ const styles = StyleSheet.create({
     height: 160,
     paddingTop: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
     paddingBottom: 10,
   },
   chartBarGroup: {
@@ -343,25 +567,21 @@ const styles = StyleSheet.create({
   barValue: {
     fontSize: 11,
     fontWeight: 'bold',
-    color: '#f8fafc',
     marginBottom: 4,
   },
   barWrapper: {
     width: 28,
     height: 100,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 6,
     justifyContent: 'flex-end',
     overflow: 'hidden',
   },
   barFill: {
     width: '100%',
-    backgroundColor: '#6366f1',
     borderRadius: 6,
   },
   barLabel: {
     fontSize: 12,
-    color: '#94a3b8',
     marginTop: 8,
   },
   breakdownList: {
@@ -376,7 +596,6 @@ const styles = StyleSheet.create({
   },
   breakdownText: {
     fontSize: 13,
-    color: '#f8fafc',
   },
   breakdownPercent: {
     fontSize: 13,
@@ -385,7 +604,6 @@ const styles = StyleSheet.create({
   },
   progressBarBg: {
     height: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderRadius: 10,
     overflow: 'hidden',
   },
@@ -401,7 +619,6 @@ const styles = StyleSheet.create({
   },
   btnPrimary: {
     flex: 1,
-    backgroundColor: '#6366f1',
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
@@ -413,15 +630,12 @@ const styles = StyleSheet.create({
   },
   btnSecondary: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
   },
   btnSecondaryText: {
-    color: '#f8fafc',
     fontSize: 14,
     fontWeight: '600',
   },

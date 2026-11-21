@@ -1,56 +1,224 @@
 // serves: REQ-003
-import React from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+// GET /explore
+// POST /habits
+import React, { useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { getAuthToken } from '@/constants/auth';
+import { useTheme } from '../context/ThemeContext';
 
-const PRESET_HABITS = [
-  { id: '101', name: 'Her Gün 2 Litre Su İç', category: 'Sağlık', users: '1.2k kişi', icon: '💧', color: '#e0f2fe' },
-  { id: '102', name: '15 Dakika Meditasyon Yap', category: 'Zihin', users: '850 kişi', icon: '🧘', color: '#f3e8ff' },
-  { id: '103', name: 'Yabancı Dil Pratiği', category: 'Eğitim', users: '2.1k kişi', icon: '📚', color: '#fef3c7' },
-  { id: '104', name: 'Gece 11\'de Uyu', category: 'Uyku Düzeni', users: '940 kişi', icon: '🌙', color: '#e0e7ff' },
-];
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+
+interface ExploreHabit {
+  id: string;
+  name: string;
+  category: string;
+  users?: string | number;
+  icon?: string;
+  color?: string;
+  duration?: number;
+  frequency?: string;
+}
 
 export default function ExploreScreen() {
-  const handleAddPreset = (name: string) => {
-    Alert.alert('Eklendi! 🎉', `"${name}" alışkanlık listene başarıyla eklendi.`);
+  const { colors, isDark } = useTheme();
+  const { t } = useTranslation();
+
+  const [items, setItems] = useState<ExploreHabit[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [joiningId, setJoiningId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const fetchExploreHabits = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const token = getAuthToken();
+      const res = await fetch(`${SERVER_URL}/explore`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : data.items || data.habits || [];
+      setItems(list);
+    } catch (err: any) {
+      setItems([]);
+      setErrorMsg(err?.message || 'Error');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchExploreHabits();
+    }, [fetchExploreHabits])
+  );
+
+  const handleAddPreset = async (item: ExploreHabit) => {
+    const token = getAuthToken();
+    if (!token) {
+      Alert.alert(t('tabs.profile'), '401');
+      return;
+    }
+
+    setJoiningId(item.id);
+    try {
+      const res = await fetch(`${SERVER_URL}/habits`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: item.name,
+          category: item.category || 'General',
+          frequency: item.frequency || 'Daily',
+          duration: item.duration || 15,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || 'Error');
+      }
+
+      Alert.alert('🎉', `"${item.name}"`);
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Error');
+    } finally {
+      setJoiningId(null);
+    }
   };
 
   return (
-    <View style={styles.outerContainer}>
+    <View style={[styles.outerContainer, { backgroundColor: colors.bg }]}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Alışkanlıkları Keşfet 🚀</Text>
-          <Text style={styles.subTitle}>Topluluğun en çok tercih ettiği popüler rutinler</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>
+            {t('explore.title')}
+          </Text>
+          <Text style={[styles.subTitle, { color: colors.textMuted }]}>
+            {t('explore.subtitle')}
+          </Text>
         </View>
 
-        <FlatList
-          data={PRESET_HABITS}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContainer}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <View style={[styles.iconContainer, { backgroundColor: item.color }]}>
-                <Text style={styles.icon}>{item.icon}</Text>
-              </View>
-
-              <View style={styles.info}>
-                <View style={styles.badge}>
-                  <Text style={styles.categoryText}>{item.category}</Text>
-                </View>
-                <Text style={styles.title}>{item.name}</Text>
-                <Text style={styles.usersText}>👥 {item.users} uyguluyor</Text>
-              </View>
-
-              <TouchableOpacity 
-                style={styles.joinButton} 
-                activeOpacity={0.8}
-                onPress={() => handleAddPreset(item.name)}
+        {loading ? (
+          <View style={styles.centerBox}>
+            <ActivityIndicator size="large" color={colors.primary} />
+          </View>
+        ) : errorMsg ? (
+          <View
+            style={[
+              styles.emptyCard,
+              { backgroundColor: colors.containerBg, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+              {errorMsg}
+            </Text>
+            <TouchableOpacity
+              style={[styles.retryButton, { backgroundColor: colors.primary }]}
+              onPress={fetchExploreHabits}
+            >
+              <Text style={styles.joinText}>{t('explore.retry')}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : items.length === 0 ? (
+          <View
+            style={[
+              styles.emptyCard,
+              { backgroundColor: colors.containerBg, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+              {t('home.noHabits')}
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={items}
+            keyExtractor={(item) => String(item.id)}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContainer}
+            renderItem={({ item }) => (
+              <View
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: colors.containerBg,
+                    borderColor: colors.border,
+                  },
+                ]}
               >
-                <Text style={styles.joinText}>+ Katıl</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        />
+                <View
+                  style={[
+                    styles.iconContainer,
+                    {
+                      backgroundColor: isDark
+                        ? 'rgba(99, 102, 241, 0.16)'
+                        : item.color || '#eef2ff',
+                    },
+                  ]}
+                >
+                  <Text style={styles.icon}>{item.icon || '✨'}</Text>
+                </View>
+
+                <View style={styles.info}>
+                  <View
+                    style={[
+                      styles.badge,
+                      { backgroundColor: colors.badgeBg },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryText,
+                        { color: isDark ? '#a5b4fc' : '#475569' },
+                      ]}
+                    >
+                      {item.category}
+                    </Text>
+                  </View>
+                  <Text style={[styles.title, { color: colors.text }]}>
+                    {item.name}
+                  </Text>
+                  {item.users !== undefined ? (
+                    <Text style={[styles.usersText, { color: colors.textMuted }]}>
+                      👥 {item.users} {t('explore.applying')}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <TouchableOpacity
+                  style={[styles.joinButton, { backgroundColor: colors.primary }]}
+                  activeOpacity={0.8}
+                  disabled={joiningId === item.id}
+                  onPress={() => handleAddPreset(item)}
+                >
+                  {joiningId === item.id ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.joinText}>{t('explore.join')}</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
+          />
+        )}
       </View>
     </View>
   );
@@ -59,15 +227,14 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   outerContainer: {
     flex: 1,
-    backgroundColor: '#f8fafc',
-    alignItems: 'center', // Masaüstünde ortalar
+    alignItems: 'center',
   },
   container: {
     flex: 1,
     width: '100%',
-    maxWidth: 600, // Bilgisayar ekranında yayılmayı engeller, telefon boyutunda tutar
+    maxWidth: 600,
     paddingHorizontal: 20,
-    paddingTop: 30,
+    paddingTop: 36,
   },
   header: {
     marginBottom: 20,
@@ -75,31 +242,43 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#0f172a',
     letterSpacing: -0.5,
   },
   subTitle: {
     fontSize: 14,
-    color: '#64748b',
     marginTop: 4,
+  },
+  centerBox: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyCard: {
+    padding: 24,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 14,
+  },
+  emptyText: {
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  retryButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 10,
   },
   listContainer: {
     paddingBottom: 30,
   },
   card: {
-    backgroundColor: '#ffffff',
     borderRadius: 16,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    shadowColor: '#64748b',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
   },
   iconContainer: {
     width: 48,
@@ -117,7 +296,6 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#f1f5f9',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -126,25 +304,23 @@ const styles = StyleSheet.create({
   categoryText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#475569',
     textTransform: 'uppercase',
   },
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#1e293b',
     marginBottom: 4,
   },
   usersText: {
     fontSize: 12,
-    color: '#94a3b8',
   },
   joinButton: {
-    backgroundColor: '#6366f1',
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 10,
     marginLeft: 10,
+    minWidth: 74,
+    alignItems: 'center',
   },
   joinText: {
     color: '#ffffff',

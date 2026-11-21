@@ -12,20 +12,37 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { getAuthToken } from '@/constants/auth';
+import { useTheme } from '../context/ThemeContext';
 
-const SERVER_URL = 'http://localhost:8000';
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
 
-const CATEGORIES = ['Study', 'Reading', 'Fitness', 'Wellness', 'Personal Growth', 'Other'];
+const CATEGORIES = [
+  { value: 'Study', tr: 'Ders / Çalışma', en: 'Study', de: 'Lernen', ar: 'دراسة', fr: 'Étude' },
+  { value: 'Reading', tr: 'Okuma', en: 'Reading', de: 'Lesen', ar: 'قراءة', fr: 'Lecture' },
+  { value: 'Fitness', tr: 'Spor / Fitness', en: 'Fitness', de: 'Fitness', ar: 'لياقة', fr: 'Fitness' },
+  { value: 'Wellness', tr: 'Sağlık / Yaşam', en: 'Wellness', de: 'Wohlbefinden', ar: 'صحة', fr: 'Bien-être' },
+  { value: 'Personal Growth', tr: 'Kişisel Gelişim', en: 'Personal Growth', de: 'Persönlich', ar: 'تطوير الذات', fr: 'Développement' },
+  { value: 'Other', tr: 'Diğer', en: 'Other', de: 'Sonstiges', ar: 'أخرى', fr: 'Autre' },
+];
+
 const FREQUENCIES = [
-  { label: 'Every day', value: 'Daily' },
-  { label: 'Weekdays', value: 'Weekdays' },
-  { label: 'Once a week', value: 'Weekly' },
+  { value: 'Daily', tr: 'Her gün', en: 'Every day', de: 'Täglich', ar: 'يومياً', fr: 'Tous les jours' },
+  { value: 'Weekdays', tr: 'Hafta içi', en: 'Weekdays', de: 'Werktags', ar: 'أيام الأسبوع', fr: 'Jours ouvrés' },
+  { value: 'Weekly', tr: 'Haftada bir', en: 'Once a week', de: 'Wöchentlich', ar: 'أسبوعياً', fr: 'Une fois/sem.' },
 ];
 
 export default function CreateHabitScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
+  const { t, i18n } = useTranslation();
 
-  const [title, setTitle] = useState('30 Min Workout');
+  const lang = (['tr', 'en', 'de', 'ar', 'fr'].includes(i18n.language)
+    ? i18n.language
+    : 'en') as 'tr' | 'en' | 'de' | 'ar' | 'fr';
+
+  const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Fitness');
   const [frequency, setFrequency] = useState('Daily');
@@ -43,24 +60,31 @@ export default function CreateHabitScreen() {
     const trimmedTitle = title.trim();
     const durationNum = Number(duration);
 
-    // Validation
     if (trimmedTitle.length < 2) {
-      setTitleError('Enter a habit title containing at least 2 characters.');
+      setTitleError('En az 2 karakter içeren bir alışkanlık adı girin.');
       return;
     }
 
     if (!Number.isInteger(durationNum) || durationNum < 1 || durationNum > 1440) {
-      Alert.alert('Validation Error', 'Daily target must be between 1 and 1440 minutes.');
+      Alert.alert('Hata', 'Günlük hedef 1 ile 1440 dakika arasında olmalıdır.');
+      return;
+    }
+
+    const token = getAuthToken();
+    if (!token) {
+      Alert.alert('Oturum Gerekli', 'Alışkanlık eklemek için lütfen giriş yapın.');
       return;
     }
 
     setLoading(true);
 
     try {
-      // Sunucuya POST /habits isteği
       const res = await fetch(`${SERVER_URL}/habits`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           title: trimmedTitle,
           description: description.trim(),
@@ -71,57 +95,84 @@ export default function CreateHabitScreen() {
       });
 
       if (res.ok || res.status === 201) {
-        Alert.alert('Success 🎉', 'Habit created successfully!', [
+        setTitle('');
+        setDescription('');
+        Alert.alert('🎉', `"${trimmedTitle}"`, [
           { text: 'OK', onPress: () => router.push('/habits') },
         ]);
       } else {
-        // Sunucudan ret gelirse veya yetkisizse yine de istemci tarafında kabul et
-        Alert.alert('Habit Created', `"${trimmedTitle}" has been added.`, [
-          { text: 'OK', onPress: () => router.push('/habits') },
-        ]);
+        const errData = await res.json().catch(() => ({}));
+        Alert.alert('Hata', errData.detail || 'Alışkanlık kaydedilemedi.');
       }
-    } catch (error) {
-      // Çevrimdışı / Simüle edilmiş başarı
-      Alert.alert('Habit Saved', `"${trimmedTitle}" saved locally.`, [
-        { text: 'OK', onPress: () => router.push('/habits') },
-      ]);
+    } catch {
+      Alert.alert('Hata', 'Sunucuya bağlanılamadı.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <ScrollView style={styles.scrollWrapper} contentContainerStyle={styles.outerContainer}>
-      <View style={styles.card}>
-        <Text style={styles.brand}>HabitTribe</Text>
-        <Text style={styles.eyebrow}>BUILD BETTER ROUTINES</Text>
-        <Text style={styles.title}>Create New Habit</Text>
-        <Text style={styles.description}>
-          Start with a small, achievable goal. Consistency is more important than perfection.
+    <ScrollView
+      style={[styles.scrollWrapper, { backgroundColor: colors.bg }]}
+      contentContainerStyle={styles.outerContainer}
+    >
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.containerBg, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.brand, { color: colors.primary }]}>HabitTribe</Text>
+        <Text style={[styles.eyebrow, { color: colors.textMuted }]}>
+          {t('addHabit.eyebrow')}
+        </Text>
+        <Text style={[styles.title, { color: colors.text }]}>
+          {t('addHabit.title')}
+        </Text>
+        <Text style={[styles.description, { color: colors.textMuted }]}>
+          {t('addHabit.description')}
         </Text>
 
         {/* Habit Title */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Habit title</Text>
+          <Text style={[styles.label, { color: colors.text }]}>
+            {t('addHabit.habitTitle')}
+          </Text>
           <TextInput
-            style={[styles.input, titleError ? styles.inputError : null]}
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.cardInnerBg,
+                borderColor: titleError ? '#ef4444' : colors.border,
+                color: colors.text,
+              },
+            ]}
             placeholder="e.g. 30 Min Workout"
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={colors.textMuted}
             value={title}
             onChangeText={handleTitleChange}
             maxLength={60}
           />
-          <Text style={styles.fieldHint}>Choose a short and clear name for your habit.</Text>
           {titleError ? <Text style={styles.errorMessage}>{titleError}</Text> : null}
         </View>
 
         {/* Description */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Description (optional)</Text>
+          <Text style={[styles.label, { color: colors.text }]}>
+            {t('addHabit.habitDesc')}
+          </Text>
           <TextInput
-            style={[styles.input, styles.textArea]}
-            placeholder="What do you want to achieve?"
-            placeholderTextColor="#94a3b8"
+            style={[
+              styles.input,
+              styles.textArea,
+              {
+                backgroundColor: colors.cardInnerBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder="..."
+            placeholderTextColor={colors.textMuted}
             value={description}
             onChangeText={setDescription}
             maxLength={200}
@@ -133,79 +184,141 @@ export default function CreateHabitScreen() {
 
         {/* Category Selection */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Category</Text>
+          <Text style={[styles.label, { color: colors.text }]}>
+            {t('addHabit.category')}
+          </Text>
           <View style={styles.chipGrid}>
-            {CATEGORIES.map((cat) => (
-              <TouchableOpacity
-                key={cat}
-                style={[styles.chip, category === cat && styles.chipSelected]}
-                onPress={() => setCategory(cat)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.chipText, category === cat && styles.chipTextSelected]}>
-                  {cat}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {CATEGORIES.map((cat) => {
+              const selected = category === cat.value;
+              return (
+                <TouchableOpacity
+                  key={cat.value}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.cardBg,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={() => setCategory(cat.value)}
+                  activeOpacity={0.7}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: selected ? '#ffffff' : colors.textMuted },
+                    ]}
+                  >
+                    {cat[lang]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
         {/* Frequency Selection */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Frequency</Text>
+          <Text style={[styles.label, { color: colors.text }]}>
+            {t('addHabit.frequency')}
+          </Text>
           <View style={styles.frequencyRow}>
-            {FREQUENCIES.map((freq) => (
-              <TouchableOpacity
-                key={freq.value}
-                style={[styles.freqButton, frequency === freq.value && styles.freqButtonSelected]}
-                onPress={() => setFrequency(freq.value)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.freqText, frequency === freq.value && styles.freqTextSelected]}>
-                  {freq.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {FREQUENCIES.map((freq) => {
+              const selected = frequency === freq.value;
+              return (
+                <TouchableOpacity
+                  key={freq.value}
+                  style={[
+                    styles.freqButton,
+                    {
+                      backgroundColor: selected
+                        ? isDark
+                          ? 'rgba(99, 102, 241, 0.2)'
+                          : '#eef2ff'
+                        : colors.cardInnerBg,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
+                  ]}
+                  onPress={() => setFrequency(freq.value)}
+                  activeOpacity={0.7}
+                >
+                  <Text
+                    style={[
+                      styles.freqText,
+                      {
+                        color: selected
+                          ? isDark
+                            ? '#818cf8'
+                            : '#4f46e5'
+                          : colors.textMuted,
+                        fontWeight: selected ? '700' : '600',
+                      },
+                    ]}
+                  >
+                    {freq[lang]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
         {/* Target Duration */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>Daily target (minutes)</Text>
+          <Text style={[styles.label, { color: colors.text }]}>
+            {t('addHabit.dailyTarget')}
+          </Text>
           <TextInput
-            style={styles.input}
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.cardInnerBg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
             keyboardType="number-pad"
             value={duration}
             onChangeText={setDuration}
           />
-          <Text style={styles.fieldHint}>Set a realistic target you can consistently achieve.</Text>
         </View>
 
         {/* Form Actions */}
         <View style={styles.formActions}>
           <TouchableOpacity
-            style={[styles.button, styles.buttonSecondary]}
+            style={[
+              styles.button,
+              {
+                backgroundColor: colors.cardInnerBg,
+                borderWidth: 1,
+                borderColor: colors.border,
+              },
+            ]}
             onPress={() => router.push('/habits')}
           >
-            <Text style={styles.buttonSecondaryText}>Cancel</Text>
+            <Text style={[styles.buttonSecondaryText, { color: colors.textMuted }]}>
+              {t('addHabit.cancel')}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.button, styles.buttonPrimary]}
+            style={[styles.button, { backgroundColor: colors.primary }]}
             onPress={handleSubmit}
             disabled={loading}
           >
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.buttonPrimaryText}>Save Habit</Text>
+              <Text style={styles.buttonPrimaryText}>{t('addHabit.save')}</Text>
             )}
           </TouchableOpacity>
         </View>
 
         {/* Back Link */}
-        <TouchableOpacity onPress={() => router.push('/')}>
-          <Text style={styles.backLink}>← Back to Dashboard</Text>
+        <TouchableOpacity onPress={() => router.push('/home')}>
+          <Text style={[styles.backLink, { color: colors.primary }]}>
+            {t('addHabit.back')}
+          </Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -215,7 +328,6 @@ export default function CreateHabitScreen() {
 const styles = StyleSheet.create({
   scrollWrapper: {
     flex: 1,
-    backgroundColor: '#f5f7fb',
   },
   outerContainer: {
     paddingVertical: 24,
@@ -227,24 +339,15 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     padding: 28,
     borderRadius: 20,
-    backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e5eaf2',
-    elevation: 2,
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.05,
-    shadowRadius: 15,
   },
   brand: {
-    color: '#4f46e5',
     fontSize: 18,
     fontWeight: '800',
     letterSpacing: -0.5,
     marginBottom: 24,
   },
   eyebrow: {
-    color: '#64748b',
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.2,
@@ -253,12 +356,10 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '800',
-    color: '#1e293b',
     letterSpacing: -0.6,
   },
   description: {
     fontSize: 14,
-    color: '#64748b',
     marginTop: 8,
     marginBottom: 24,
     lineHeight: 20,
@@ -269,34 +370,22 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#334155',
     marginBottom: 8,
   },
   input: {
     minHeight: 48,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
     borderRadius: 11,
     paddingHorizontal: 14,
     fontSize: 14,
-    color: '#1e293b',
-    backgroundColor: '#ffffff',
   },
   textArea: {
     minHeight: 90,
     paddingTop: 12,
   },
-  inputError: {
-    borderColor: '#dc2626',
-  },
-  fieldHint: {
-    fontSize: 12,
-    color: '#64748b',
-    marginTop: 6,
-  },
   errorMessage: {
     fontSize: 12,
-    color: '#dc2626',
+    color: '#ef4444',
     marginTop: 6,
   },
   chipGrid: {
@@ -309,20 +398,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#f8fafc',
-  },
-  chipSelected: {
-    backgroundColor: '#4f46e5',
-    borderColor: '#4f46e5',
   },
   chipText: {
     fontSize: 13,
-    color: '#475569',
     fontWeight: '600',
-  },
-  chipTextSelected: {
-    color: '#ffffff',
   },
   frequencyRow: {
     flexDirection: 'row',
@@ -333,22 +412,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
-  },
-  freqButtonSelected: {
-    backgroundColor: '#eef2ff',
-    borderColor: '#6366f1',
   },
   freqText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  freqTextSelected: {
-    color: '#4f46e5',
-    fontWeight: '700',
   },
   formActions: {
     flexDirection: 'row',
@@ -363,26 +430,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonPrimary: {
-    backgroundColor: '#4f46e5',
-  },
   buttonPrimaryText: {
     color: '#ffffff',
     fontSize: 14,
     fontWeight: '700',
   },
-  buttonSecondary: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
   buttonSecondaryText: {
-    color: '#475569',
     fontSize: 14,
     fontWeight: '700',
   },
   backLink: {
-    color: '#4f46e5',
     fontSize: 13,
     fontWeight: '700',
     marginTop: 4,
