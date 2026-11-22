@@ -1,3 +1,6 @@
+import { cloneElement as _cloneEl } from 'react';
+import { Platform as _RNPlatform, StyleSheet as _RNStyleSheet, Text as _RNText, TextInput as _RNTextInput } from 'react-native';
+import { useFonts as _useFonts } from 'expo-font';
 import { BrandLogo } from '../components/BrandLogo';
 import React, { useEffect, useState, useRef } from 'react';
 import {
@@ -186,7 +189,37 @@ function AppNavigator() {
   );
 }
 
+
+const applyGlobalFont = () => {
+  const patchComponent = (Comp: any) => {
+    if (!Comp?.render || Comp.__coolveticaPatched) return;
+    Comp.__coolveticaPatched = true;
+    const origRender = Comp.render;
+    Comp.render = function (...args: any[]) {
+      const el = origRender.call(this, ...args);
+      if (!el || !el.props) return el;
+      const flat = _RNStyleSheet.flatten(el.props.style) || {};
+      const override: any = { fontFamily: 'CoolveticaRg' };
+      if (_RNPlatform.OS === 'android' && flat.fontWeight) {
+        override.fontWeight = 'normal';
+      }
+      return _cloneEl(el, {
+        style: [el.props.style, override],
+      });
+    };
+  };
+  patchComponent(_RNText);
+  patchComponent(_RNTextInput);
+};
+
 export default function RootLayout() {
+  const [fontsLoaded] = _useFonts({
+    CoolveticaRg: require('../../assets/fonts/CoolveticaRg.ttf'),
+  });
+  if (fontsLoaded) {
+    applyGlobalFont();
+  }
+
   return (
     <ThemeProvider>
       <AppNavigator />
