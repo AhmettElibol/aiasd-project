@@ -27,7 +27,8 @@
     "codeSentHint": "Verification code sent to your email.",
     "passwordResetSuccess": "Password updated! You can now sign in.",
     "noAccount": "Don't have an account? Sign Up",
-    "hasAccount": "Already have an account? Sign In"
+    "hasAccount": "Already have an account? Sign In",
+    "usernameLabel": "Username"
   },
   "code": {
     "title": "Verification Code",
@@ -40,7 +41,7 @@
   "home": {
     "welcome": "Welcome back,",
     "guest": "Guest",
-    "subtitle": "Your daily habit targets and streak status",
+    "subtitle": "Your daily habit goals and streak status",
     "todayProgress": "Today's Progress",
     "completedHabits": "Completed",
     "activeStreak": "Active Streak",
@@ -58,7 +59,10 @@
     "tribeRank": "Tribe Rank",
     "dailyProgress": "Daily Progress",
     "addNew": "Add New",
-    "tribeMembers": "Tribe Members"
+    "tribeMembers": "Tribe Members",
+    "activeMember": "Active member",
+    "complete": "Complete",
+    "completed": "Completed"
   },
   "habits": {
     "title": "My Habits",
@@ -81,8 +85,8 @@
     "activeStreaks": "Active Streaks",
     "dashboard": "Dashboard",
     "addHabit": "Add Habit",
-    "markComplete": "markComplete",
-    "completedBtn": "completedBtn"
+    "markComplete": "Mark Complete",
+    "completedBtn": "Completed ✓"
   },
   "addHabit": {
     "title": "New Habit",
@@ -159,7 +163,14 @@
     "usernamePlaceholder": "username",
     "changePhoto": "Change Photo",
     "photoUpdated": "Profile photo updated.",
-    "photoError": "Failed to upload photo."
+    "photoError": "Photo could not be uploaded.",
+    "save": "Save",
+    "errorTitle": "Error",
+    "permissionTitle": "Permission Required",
+    "permissionDesc": "Please allow gallery access to select a profile photo.",
+    "saveError": "Profile details could not be updated.",
+    "validationError": "Username must be at least 3 characters and full name cannot be empty.",
+    "networkError": "Could not connect to server."
   },
   "categories": {
     "Fitness": "Fitness",
@@ -169,5 +180,13 @@
     "Personal Growth": "Personal Growth",
     "General": "General",
     "Other": "Other"
+  },
+  "frequencies": {
+    "Daily": "Daily",
+    "Weekdays": "Weekdays",
+    "Weekly": "Weekly"
+  },
+  "common": {
+    "min": "min"
   }
 }

@@ -27,7 +27,8 @@
     "codeSentHint": "Doğrulama kodu e-posta adresine gönderildi.",
     "passwordResetSuccess": "Şifren güncellendi! Şimdi giriş yapabilirsin.",
     "noAccount": "Hesabın yok mu? Kayıt Ol",
-    "hasAccount": "Zaten hesabın var mı? Giriş Yap"
+    "hasAccount": "Zaten hesabın var mı? Giriş Yap",
+    "usernameLabel": "Kullanıcı Adı"
   },
   "code": {
     "title": "Doğrulama Kodu",
@@ -58,7 +59,10 @@
     "tribeRank": "Tribe Sıralaması",
     "dailyProgress": "Günlük İlerleme",
     "addNew": "Yeni Ekle",
-    "tribeMembers": "Tribe Üyeleri"
+    "tribeMembers": "Tribe Üyeleri",
+    "activeMember": "Aktif üye",
+    "complete": "Tamamla",
+    "completed": "Tamamlandı"
   },
   "habits": {
     "title": "Alışkanlıklarım",
@@ -81,8 +85,8 @@
     "activeStreaks": "Aktif Seri",
     "dashboard": "Ana Panel",
     "addHabit": "Alışkanlık Ekle",
-    "markComplete": "markComplete",
-    "completedBtn": "completedBtn"
+    "markComplete": "Tamamla",
+    "completedBtn": "Tamamlandı ✓"
   },
   "addHabit": {
     "title": "Yeni Alışkanlık",
@@ -159,7 +163,14 @@
     "usernamePlaceholder": "kullanici_adi",
     "changePhoto": "Fotoğrafı Değiştir",
     "photoUpdated": "Profil fotoğrafı güncellendi.",
-    "photoError": "Fotoğraf yüklenemedi."
+    "photoError": "Fotoğraf yüklenemedi.",
+    "save": "Kaydet",
+    "errorTitle": "Hata",
+    "permissionTitle": "İzin Gerekli",
+    "permissionDesc": "Profil fotoğrafı seçmek için galeri izni vermelisiniz.",
+    "saveError": "Profil bilgileri güncellenemedi.",
+    "validationError": "Kullanıcı adı en az 3 karakter olmalı ve ad soyad boş bırakılmamalıdır.",
+    "networkError": "Sunucuya bağlanılamadı."
   },
   "categories": {
     "Fitness": "Spor / Fitness",
@@ -169,5 +180,13 @@
     "Personal Growth": "Kişisel Gelişim",
     "General": "Genel",
     "Other": "Diğer"
+  },
+  "frequencies": {
+    "Daily": "Her gün",
+    "Weekdays": "Hafta içi",
+    "Weekly": "Haftada bir"
+  },
+  "common": {
+    "min": "dk"
   }
 }

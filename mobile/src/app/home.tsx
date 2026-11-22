@@ -41,6 +41,33 @@ interface TribeMember {
   isActive?: boolean;
 }
 
+const EXPLORE_TITLE_TO_ID: Record<string, string> = {
+  '30 min morning walk': 'exp-1',
+  '30 dakika sabah y?r?y???': 'exp-1',
+  '30 min. morgenspaziergang': 'exp-1',
+  'marche matinale de 30 min': 'exp-1',
+  'read 20 pages': 'exp-2',
+  '20 sayfa kitap oku': 'exp-2',
+  '20 seiten lesen': 'exp-2',
+  'lire 20 pages': 'exp-2',
+  'deep work focus session': 'exp-3',
+  'derin odaklanma ?al??mas?': 'exp-3',
+  'deep-work-fokussitzung': 'exp-3',
+  'session de travail profond': 'exp-3',
+  'drink 2l water': 'exp-4',
+  '2 litre su i?': 'exp-4',
+  '2 liter wasser trinken': 'exp-4',
+  "boire 2 l d'eau": 'exp-4',
+  '10 min mindfulness & breathing': 'exp-5',
+  '10 dakika nefes ve fark?ndal?k': 'exp-5',
+  '10 min. achtsamkeit & atmung': 'exp-5',
+  '10 min de pleine conscience': 'exp-5',
+};
+const localizeHabitTitle = (rawTitle: string, t: any) => {
+  const key = EXPLORE_TITLE_TO_ID[(rawTitle || '').trim().toLowerCase()];
+  return key ? t(`explore.items.${key}`, rawTitle) : rawTitle;
+};
+
 export default function HomeScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
@@ -358,7 +385,7 @@ export default function HomeScreen() {
                         <View style={styles.habitDetails}>
                           <View style={styles.habitTitleRow}>
                             <Text style={[styles.habitName, { color: colors.text }]}>
-                              {item.name}
+                              {localizeHabitTitle(item.name, t)}
                             </Text>
                             <View
                               style={[
@@ -379,12 +406,12 @@ export default function HomeScreen() {
                                   { color: isDark ? '#a5b4fc' : '#4338ca' },
                                 ]}
                               >
-                                {item.categoryLabel}
+                                {t(`categories.${item.categoryLabel}`, item.categoryLabel)}
                               </Text>
                             </View>
                           </View>
                           <Text style={[styles.habitMeta, { color: colors.textMuted }]}>
-                            {item.frequency} • {item.streak} {t('home.days')}
+                            {t(`frequencies.${item.frequency}`, item.frequency)} • {item.streak} {t('home.days')}
                           </Text>
                         </View>
 

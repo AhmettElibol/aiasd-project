@@ -27,7 +27,8 @@
     "codeSentHint": "تم إرسال رمز التحقق إلى بريدك الإلكتروني.",
     "passwordResetSuccess": "تم تحديث كلمة المرور! يمكنك تسجيل الدخول الآن.",
     "noAccount": "ليس لديك حساب؟ إنشاء حساب",
-    "hasAccount": "لديك حساب بالفعل؟ تسجيل الدخول"
+    "hasAccount": "لديك حساب بالفعل؟ تسجيل الدخول",
+    "usernameLabel": "اسم المستخدم"
   },
   "code": {
     "title": "رمز التحقق",
@@ -39,14 +40,14 @@
   },
   "home": {
     "welcome": "مرحباً بعودتك،",
-    "guest": "زائر",
-    "subtitle": "أهدافك اليومية وحالة السلسلة الخاصة بك",
+    "guest": "ضيف",
+    "subtitle": "أهداف عاداتك اليومية وحالة السلسلة",
     "todayProgress": "تقدم اليوم",
     "completedHabits": "المكتملة",
     "activeStreak": "السلسلة النشطة",
     "days": "أيام",
     "highestStreak": "أطول سلسلة",
-    "completionRate": "معدل الإنجاز",
+    "completionRate": "نسبة الإنجاز",
     "todaysHabits": "عادات اليوم",
     "viewAll": "عرض الكل",
     "addHabit": "+ إضافة جديد",
@@ -58,7 +59,10 @@
     "tribeRank": "ترتيب القبيلة",
     "dailyProgress": "التقدم اليومي",
     "addNew": "إضافة جديد",
-    "tribeMembers": "أعضاء القبيلة"
+    "tribeMembers": "أعضاء القبيلة",
+    "activeMember": "عضو نشط",
+    "complete": "إكمال",
+    "completed": "مكتمل"
   },
   "habits": {
     "title": "عاداتي",
@@ -81,8 +85,8 @@
     "activeStreaks": "السلاسل النشطة",
     "dashboard": "لوحة التحكم",
     "addHabit": "إضافة عادة",
-    "markComplete": "markComplete",
-    "completedBtn": "completedBtn"
+    "markComplete": "تحديد كمكتمل",
+    "completedBtn": "مكتمل ✓"
   },
   "addHabit": {
     "title": "عادة جديدة",
@@ -159,7 +163,14 @@
     "usernamePlaceholder": "username",
     "changePhoto": "تغيير الصورة",
     "photoUpdated": "تم تحديث الصورة الشخصية.",
-    "photoError": "فشل تحميل الصورة."
+    "photoError": "تعذر رفع الصورة.",
+    "save": "حفظ",
+    "errorTitle": "خطأ",
+    "permissionTitle": "الإذن مطلوب",
+    "permissionDesc": "يرجى السماح بالوصول إلى المعرض لاختيار صورة شخصية.",
+    "saveError": "تعذر تحديث بيانات الملف الشخصي.",
+    "validationError": "يجب أن يكون اسم المستخدم 3 أحرف على الأقل وألا يكون الاسم الكامل فارغًا.",
+    "networkError": "تعذر الاتصال بالخادم."
   },
   "categories": {
     "Fitness": "لياقة",
@@ -169,5 +180,13 @@
     "Personal Growth": "تطوير الذات",
     "General": "عام",
     "Other": "أخرى"
+  },
+  "frequencies": {
+    "Daily": "يوميًا",
+    "Weekdays": "أيام الأسبوع",
+    "Weekly": "أسبوعيًا"
+  },
+  "common": {
+    "min": "دقيقة"
   }
 }

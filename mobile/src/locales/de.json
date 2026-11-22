@@ -14,7 +14,7 @@
     "forgotTitle": "Passwort vergessen",
     "forgotDesc": "Gib deine registrierte E-Mail-Adresse ein, um einen Code zu erhalten.",
     "nameLabel": "Vollständiger Name",
-    "namePlaceholder": "Dein Name",
+    "namePlaceholder": "Dein vollständiger Name",
     "phoneLabel": "Telefon",
     "emailLabel": "E-Mail-Adresse",
     "passwordLabel": "Passwort",
@@ -27,7 +27,8 @@
     "codeSentHint": "Bestätigungscode wurde an deine E-Mail gesendet.",
     "passwordResetSuccess": "Passwort aktualisiert! Du kannst dich jetzt anmelden.",
     "noAccount": "Noch kein Konto? Registrieren",
-    "hasAccount": "Bereits ein Konto? Anmelden"
+    "hasAccount": "Bereits ein Konto? Anmelden",
+    "usernameLabel": "Benutzername"
   },
   "code": {
     "title": "Bestätigungscode",
@@ -40,7 +41,7 @@
   "home": {
     "welcome": "Willkommen zurück,",
     "guest": "Gast",
-    "subtitle": "Deine heutigen Ziele und Serienübersicht",
+    "subtitle": "Deine heutigen Gewohnheitsziele und dein Serienstatus",
     "todayProgress": "Tagesfortschritt",
     "completedHabits": "Abgeschlossen",
     "activeStreak": "Aktive Serie",
@@ -58,7 +59,10 @@
     "tribeRank": "Tribe-Rang",
     "dailyProgress": "Tagesfortschritt",
     "addNew": "Neu hinzufügen",
-    "tribeMembers": "Tribe-Mitglieder"
+    "tribeMembers": "Tribe-Mitglieder",
+    "activeMember": "Aktives Mitglied",
+    "complete": "Erledigen",
+    "completed": "Erledigt"
   },
   "habits": {
     "title": "Meine Gewohnheiten",
@@ -81,8 +85,8 @@
     "activeStreaks": "Aktive Serien",
     "dashboard": "Übersicht",
     "addHabit": "Gewohnheit hinzufügen",
-    "markComplete": "markComplete",
-    "completedBtn": "completedBtn"
+    "markComplete": "Als erledigt markieren",
+    "completedBtn": "Erledigt ✓"
   },
   "addHabit": {
     "title": "Neue Gewohnheit",
@@ -159,7 +163,14 @@
     "usernamePlaceholder": "benutzername",
     "changePhoto": "Foto ändern",
     "photoUpdated": "Profilbild aktualisiert.",
-    "photoError": "Foto konnte nicht hochgeladen werden."
+    "photoError": "Foto konnte nicht hochgeladen werden.",
+    "save": "Speichern",
+    "errorTitle": "Fehler",
+    "permissionTitle": "Berechtigung erforderlich",
+    "permissionDesc": "Bitte erlaube den Galeriezugriff, um ein Profilfoto auszuwählen.",
+    "saveError": "Profildaten konnten nicht aktualisiert werden.",
+    "validationError": "Benutzername muss mindestens 3 Zeichen lang sein und der Name darf nicht leer sein.",
+    "networkError": "Verbindung zum Server fehlgeschlagen."
   },
   "categories": {
     "Fitness": "Fitness",
@@ -169,5 +180,13 @@
     "Personal Growth": "Persönlich",
     "General": "Allgemein",
     "Other": "Sonstiges"
+  },
+  "frequencies": {
+    "Daily": "Täglich",
+    "Weekdays": "Werktags",
+    "Weekly": "Wöchentlich"
+  },
+  "common": {
+    "min": "Min."
   }
 }

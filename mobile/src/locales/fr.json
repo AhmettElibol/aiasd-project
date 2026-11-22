@@ -14,7 +14,7 @@
     "forgotTitle": "Mot de passe oublié",
     "forgotDesc": "Entrez votre e-mail enregistré pour recevoir un code à 4 chiffres.",
     "nameLabel": "Nom complet",
-    "namePlaceholder": "Votre nom",
+    "namePlaceholder": "Votre nom complet",
     "phoneLabel": "Téléphone",
     "emailLabel": "Adresse e-mail",
     "passwordLabel": "Mot de passe",
@@ -27,7 +27,8 @@
     "codeSentHint": "Code envoyé à votre adresse e-mail.",
     "passwordResetSuccess": "Mot de passe mis à jour ! Connectez-vous.",
     "noAccount": "Pas de compte ? S'inscrire",
-    "hasAccount": "Déjà un compte ? Se connecter"
+    "hasAccount": "Déjà un compte ? Se connecter",
+    "usernameLabel": "Nom d'utilisateur"
   },
   "code": {
     "title": "Code de vérification",
@@ -40,12 +41,12 @@
   "home": {
     "welcome": "Bon retour,",
     "guest": "Invité",
-    "subtitle": "Vos objectifs quotidiens et votre série actuelle",
+    "subtitle": "Vos objectifs d'habitudes du jour et votre série",
     "todayProgress": "Progrès du jour",
     "completedHabits": "Terminées",
     "activeStreak": "Série active",
     "days": "Jours",
-    "highestStreak": "Plus longue série",
+    "highestStreak": "Meilleure série",
     "completionRate": "Taux de réussite",
     "todaysHabits": "Habitudes du jour",
     "viewAll": "Voir tout",
@@ -58,7 +59,10 @@
     "tribeRank": "Rang Tribe",
     "dailyProgress": "Progrès quotidien",
     "addNew": "Ajouter",
-    "tribeMembers": "Membres de la Tribe"
+    "tribeMembers": "Membres de la Tribe",
+    "activeMember": "Membre actif",
+    "complete": "Terminer",
+    "completed": "Terminé"
   },
   "habits": {
     "title": "Mes habitudes",
@@ -81,8 +85,8 @@
     "activeStreaks": "Séries actives",
     "dashboard": "Tableau de bord",
     "addHabit": "Ajouter une habitude",
-    "markComplete": "markComplete",
-    "completedBtn": "completedBtn"
+    "markComplete": "Marquer comme terminé",
+    "completedBtn": "Terminé ✓"
   },
   "addHabit": {
     "title": "Nouvelle habitude",
@@ -159,7 +163,14 @@
     "usernamePlaceholder": "utilisateur",
     "changePhoto": "Changer la photo",
     "photoUpdated": "Photo de profil mise à jour.",
-    "photoError": "Échec du téléchargement."
+    "photoError": "Impossible de téléverser la photo.",
+    "save": "Enregistrer",
+    "errorTitle": "Erreur",
+    "permissionTitle": "Autorisation requise",
+    "permissionDesc": "Veuillez autoriser l'accès à la galerie pour choisir une photo de profil.",
+    "saveError": "Impossible de mettre à jour le profil.",
+    "validationError": "Le nom d'utilisateur doit contenir au moins 3 caractères et le nom complet est requis.",
+    "networkError": "Impossible de se connecter au serveur."
   },
   "categories": {
     "Fitness": "Fitness",
@@ -169,5 +180,13 @@
     "Personal Growth": "Développement",
     "General": "Général",
     "Other": "Autre"
+  },
+  "frequencies": {
+    "Daily": "Tous les jours",
+    "Weekdays": "Jours ouvrés",
+    "Weekly": "Chaque semaine"
+  },
+  "common": {
+    "min": "min"
   }
 }

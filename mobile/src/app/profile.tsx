@@ -1,5 +1,5 @@
 import { BrandLogo } from '../components/BrandLogo';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from 'react-i18next';
@@ -86,9 +86,11 @@ export default function ProfileScreen() {
     }
   };
 
-  useEffect(() => {
-    fetchProfileAndTribe();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchProfileAndTribe();
+    }, [])
+  );
 
   const startEditing = () => {
     setEditUsername(user?.username || '');
@@ -183,7 +185,7 @@ export default function ProfileScreen() {
 
       const data = await res.json();
       if (!res.ok) {
-        Alert.alert('Hata', data.detail || t('profile.photoError', 'Fotoğraf yüklenemedi.'));
+        Alert.alert(t('profile.errorTitle'), data.detail || t('profile.photoError', 'Fotoğraf yüklenemedi.'));
         return;
       }
 
@@ -197,7 +199,7 @@ export default function ProfileScreen() {
       setUserState(updatedUser);
       setAuthUser(updatedUser);
     } catch {
-      Alert.alert('Hata', t('profile.photoError', 'Sunucuya bağlanılamadı.'));
+      Alert.alert(t('profile.errorTitle'), t('profile.photoError', 'Sunucuya bağlanılamadı.'));
     } finally {
       setUploadingPhoto(false);
     }
@@ -230,7 +232,7 @@ export default function ProfileScreen() {
   };
 
   const displayUsername = user?.username || 'kullanici';
-  const displayFullName = user?.full_name || 'Ad Soyad';
+  const displayFullName = user?.full_name || t('auth.nameLabel');
   const displayEmail = user?.email || '-';
   const avatarUri = resolveAvatarUri(user?.avatar_url);
 
@@ -349,7 +351,7 @@ export default function ProfileScreen() {
                 style={[styles.editInput, { color: colors.text }]}
                 value={editFullName}
                 onChangeText={setEditFullName}
-                placeholder="Ad Soyad"
+                placeholder={t('auth.namePlaceholder')}
                 placeholderTextColor={colors.textMuted}
               />
             </View>
@@ -383,7 +385,7 @@ export default function ProfileScreen() {
                 {savingProfile ? (
                   <ActivityIndicator size="small" color="#ffffff" />
                 ) : (
-                  <Text style={styles.saveEditText}>Kaydet</Text>
+                  <Text style={styles.saveEditText}>{t('profile.save')}</Text>
                 )}
               </TouchableOpacity>
             </View>

@@ -31,7 +31,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(course_login_router)
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "habittribe.db"
@@ -466,6 +465,9 @@ def get_me(user: str = Depends(require_user)):
         "email": user,
         "avatar_url": None,
     }
+
+
+app.include_router(course_login_router)
 
 
 @app.put("/auth/profile")
