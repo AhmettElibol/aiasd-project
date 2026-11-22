@@ -44,7 +44,7 @@ DAILY_CHAT_LIMIT = 20
 SYSTEM_PROMPT = (
     "You are HabitTribe AI Coach, a practical habit assistant for HabitTribe users. "
     "Answer using ONLY the authenticated user's habit and streak records "
-    "provided in the prompt. Keep answers concise (2 to 4 short sentences) and actionable."
+    "provided in the prompt. Always reply in the exact same language as the user question (e.g., Turkish, English, German, Arabic, or French). Always reply in the exact same language as the user question (e.g., Turkish, English, German, Arabic, or French). Keep answers concise (2 to 4 short sentences) and actionable."
 )
 
 EXPLORE_CATALOG = [
@@ -584,25 +584,48 @@ def upload_avatar(
 
 
 def _call_gemini(api_key: str, prompt: str) -> str:
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    import time
+    models = [
+        "gemini-flash-lite-latest",
+        "gemini-3.1-flash-lite",
+        "gemini-3-flash-preview",
+        "gemini-flash-latest",
+    ]
     headers = {
         "Content-Type": "application/json",
         "x-goog-api-key": api_key,
     }
-    payload = {
-        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-        "contents": [{"parts": [{"text": prompt}]}],
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        raw = json.loads(resp.read().decode("utf-8"))
-    return raw["candidates"][0]["content"]["parts"][0]["text"].strip()
 
+    last_err = None
+    for model in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        body = {
+            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": [{"parts": [{"text": prompt}]}],
+        }
+        if "gemini-2.5" in model or "gemini-3" in model:
+            body["generationConfig"] = {"thinkingConfig": {"thinkingBudget": 0}}
+        payload = json.dumps(body).encode("utf-8")
+
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                return raw["candidates"][0]["content"]["parts"][0]["text"].strip()
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode("utf-8", errors="ignore")
+                print(f"[GEMINI HTTP {e.code}] ({model}): {err_body[:250]}")
+                last_err = e
+                if e.code in (429, 503) and attempt == 0:
+                    time.sleep(1.0)
+                    continue
+                break
+            except Exception as e:
+                print(f"[GEMINI ERR] ({model}): {repr(e)}")
+                last_err = e
+                break
+    raise last_err if last_err else RuntimeError("Gemini request failed")
 
 @app.get("/health")
 def health_check():
