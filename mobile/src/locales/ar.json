@@ -53,12 +53,17 @@
     "noHabits": "لم تتم إضافة عادات بعد.",
     "checkIn": "إنجاز",
     "done": "مكتمل",
-    "tribeActivity": "نشاط المجموعة"
+    "tribeActivity": "نشاط المجموعة",
+    "completedToday": "المكتملة اليوم",
+    "tribeRank": "ترتيب القبيلة",
+    "dailyProgress": "التقدم اليومي",
+    "addNew": "إضافة جديد",
+    "tribeMembers": "أعضاء القبيلة"
   },
   "habits": {
-    "title": "title",
-    "subtitle": "subtitle",
-    "todaysRoutine": "todaysRoutine",
+    "title": "عاداتي",
+    "subtitle": "تابع روتينك اليومي وحافظ على سلسلتك",
+    "todaysRoutine": "روتين اليوم",
     "newHabit": "+ إضافة عادة",
     "filterAll": "الكل",
     "filterActive": "النشطة",
@@ -69,13 +74,13 @@
     "completedBadge": "مكتمل",
     "emptyTitle": "لا توجد عادات بعد",
     "emptyDesc": "ابدأ سلسلتك بإضافة عادتك الأولى.",
-    "eyebrow": "?????? ??????",
-    "addNew": "???? ?????",
-    "totalHabits": "?????? ???????",
-    "completedToday": "???????? ?????",
-    "activeStreaks": "??????? ??????",
-    "dashboard": "???? ??????",
-    "addHabit": "????? ????",
+    "eyebrow": "التتبع اليومي",
+    "addNew": "عادة جديدة",
+    "totalHabits": "إجمالي العادات",
+    "completedToday": "المكتملة اليوم",
+    "activeStreaks": "السلاسل النشطة",
+    "dashboard": "لوحة التحكم",
+    "addHabit": "إضافة عادة",
     "markComplete": "markComplete",
     "completedBtn": "completedBtn"
   },
@@ -94,13 +99,16 @@
     "cancelBtn": "إلغاء"
   },
   "explore": {
-    "title": "استكشاف",
-    "subtitle": "اكتشف العادات الشائعة في المجتمع",
+    "title": "استكشف",
+    "subtitle": "أضف العادات الشائعة في المجتمع إلى روتينك",
     "searchPlaceholder": "ابحث عن عادة أو فئة...",
     "popularHabits": "روتينات مقترحة",
     "joinBtn": "+ إضافة للروتين",
     "joinedBtn": "تمت الإضافة ✓",
-    "participants": "مشارك"
+    "participants": "مشارك",
+    "join": "انضمام",
+    "applying": "يطبقونها",
+    "retry": "إعادة المحاولة"
   },
   "stats": {
     "subtitle": "التقدم والتحليلات",
@@ -143,5 +151,14 @@
     "changePhoto": "تغيير الصورة",
     "photoUpdated": "تم تحديث الصورة الشخصية.",
     "photoError": "فشل تحميل الصورة."
+  },
+  "categories": {
+    "Fitness": "لياقة",
+    "Reading": "قراءة",
+    "Study": "دراسة",
+    "Wellness": "صحة",
+    "Personal Growth": "تطوير الذات",
+    "General": "عام",
+    "Other": "أخرى"
   }
 }

@@ -53,12 +53,17 @@
     "noHabits": "Henüz alışkanlık eklenmedi.",
     "checkIn": "Tamamla",
     "done": "Tamamlandı",
-    "tribeActivity": "Tribe Aktivitesi"
+    "tribeActivity": "Tribe Aktivitesi",
+    "completedToday": "Bugün Tamamlanan",
+    "tribeRank": "Tribe Sıralaması",
+    "dailyProgress": "Günlük İlerleme",
+    "addNew": "Yeni Ekle",
+    "tribeMembers": "Tribe Üyeleri"
   },
   "habits": {
-    "title": "title",
-    "subtitle": "subtitle",
-    "todaysRoutine": "todaysRoutine",
+    "title": "Alışkanlıklarım",
+    "subtitle": "Günlük rutinlerini takip et ve serini koru",
+    "todaysRoutine": "Bugünkü Rutin",
     "newHabit": "+ Alışkanlık Ekle",
     "filterAll": "Tümü",
     "filterActive": "Devam Eden",
@@ -69,13 +74,13 @@
     "completedBadge": "Tamamlandı",
     "emptyTitle": "Henüz alışkanlık yok",
     "emptyDesc": "İlk alışkanlığını ekleyerek serini başlat.",
-    "eyebrow": "G?NL?K TAK?P",
-    "addNew": "Yeni Al??kanl?k",
-    "totalHabits": "Toplam Al??kanl?k",
-    "completedToday": "Bug?n Tamamlanan",
+    "eyebrow": "GÜNLÜK TAKİP",
+    "addNew": "Yeni Alışkanlık",
+    "totalHabits": "Toplam Alışkanlık",
+    "completedToday": "Bugün Tamamlanan",
     "activeStreaks": "Aktif Seri",
     "dashboard": "Ana Panel",
-    "addHabit": "Al??kanl?k Ekle",
+    "addHabit": "Alışkanlık Ekle",
     "markComplete": "markComplete",
     "completedBtn": "completedBtn"
   },
@@ -100,7 +105,10 @@
     "popularHabits": "Önerilen Rutinler",
     "joinBtn": "+ Rutine Ekle",
     "joinedBtn": "Eklendi ✓",
-    "participants": "katılımcı"
+    "participants": "katılımcı",
+    "join": "Katıl",
+    "applying": "kişi uyguluyor",
+    "retry": "Tekrar Dene"
   },
   "stats": {
     "subtitle": "İlerleme & Analiz",
@@ -143,5 +151,14 @@
     "changePhoto": "Fotoğrafı Değiştir",
     "photoUpdated": "Profil fotoğrafı güncellendi.",
     "photoError": "Fotoğraf yüklenemedi."
+  },
+  "categories": {
+    "Fitness": "Spor / Fitness",
+    "Reading": "Okuma",
+    "Study": "Ders / Çalışma",
+    "Wellness": "Sağlık / Yaşam",
+    "Personal Growth": "Kişisel Gelişim",
+    "General": "Genel",
+    "Other": "Diğer"
   }
 }

@@ -190,7 +190,7 @@ export default function ExploreScreen() {
                         { color: isDark ? '#a5b4fc' : '#475569' },
                       ]}
                     >
-                      {item.category}
+                      {t(`categories.${item.category}`, item.category)}
                     </Text>
                   </View>
                   <Text style={[styles.title, { color: colors.text }]}>

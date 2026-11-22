@@ -53,12 +53,17 @@
     "noHabits": "No habits added yet.",
     "checkIn": "Check In",
     "done": "Completed",
-    "tribeActivity": "Tribe Activity"
+    "tribeActivity": "Tribe Activity",
+    "completedToday": "Completed Today",
+    "tribeRank": "Tribe Rank",
+    "dailyProgress": "Daily Progress",
+    "addNew": "Add New",
+    "tribeMembers": "Tribe Members"
   },
   "habits": {
-    "title": "title",
-    "subtitle": "subtitle",
-    "todaysRoutine": "todaysRoutine",
+    "title": "My Habits",
+    "subtitle": "Track your daily routines and keep your streak",
+    "todaysRoutine": "Today's Routine",
     "newHabit": "+ Add Habit",
     "filterAll": "All",
     "filterActive": "Active",
@@ -95,12 +100,15 @@
   },
   "explore": {
     "title": "Explore",
-    "subtitle": "Discover popular community habits to join",
+    "subtitle": "Add popular community habits to your routine",
     "searchPlaceholder": "Search habits or categories...",
     "popularHabits": "Suggested Routines",
     "joinBtn": "+ Add to Routine",
     "joinedBtn": "Added ✓",
-    "participants": "members"
+    "participants": "members",
+    "join": "Join",
+    "applying": "applying",
+    "retry": "Retry"
   },
   "stats": {
     "subtitle": "Progress & Analytics",
@@ -143,5 +151,14 @@
     "changePhoto": "Change Photo",
     "photoUpdated": "Profile photo updated.",
     "photoError": "Failed to upload photo."
+  },
+  "categories": {
+    "Fitness": "Fitness",
+    "Reading": "Reading",
+    "Study": "Study",
+    "Wellness": "Wellness",
+    "Personal Growth": "Personal Growth",
+    "General": "General",
+    "Other": "Other"
   }
 }

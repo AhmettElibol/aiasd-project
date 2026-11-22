@@ -53,12 +53,17 @@
     "noHabits": "Aucune habitude ajoutée.",
     "checkIn": "Valider",
     "done": "Terminé",
-    "tribeActivity": "Activité de la tribu"
+    "tribeActivity": "Activité de la tribu",
+    "completedToday": "Terminées aujourd'hui",
+    "tribeRank": "Rang Tribe",
+    "dailyProgress": "Progrès quotidien",
+    "addNew": "Ajouter",
+    "tribeMembers": "Membres de la Tribe"
   },
   "habits": {
-    "title": "title",
-    "subtitle": "subtitle",
-    "todaysRoutine": "todaysRoutine",
+    "title": "Mes habitudes",
+    "subtitle": "Suivez vos routines quotidiennes et gardez votre série",
+    "todaysRoutine": "Routine du jour",
     "newHabit": "+ Nouvelle habitude",
     "filterAll": "Toutes",
     "filterActive": "Actives",
@@ -72,8 +77,8 @@
     "eyebrow": "SUIVI QUOTIDIEN",
     "addNew": "Nouvelle habitude",
     "totalHabits": "Total des habitudes",
-    "completedToday": "Termin?es aujourd'hui",
-    "activeStreaks": "S?ries actives",
+    "completedToday": "Terminées aujourd'hui",
+    "activeStreaks": "Séries actives",
     "dashboard": "Tableau de bord",
     "addHabit": "Ajouter une habitude",
     "markComplete": "markComplete",
@@ -95,12 +100,15 @@
   },
   "explore": {
     "title": "Explorer",
-    "subtitle": "Découvrez les habitudes populaires de la communauté",
+    "subtitle": "Ajoutez des habitudes populaires de la communauté à votre routine",
     "searchPlaceholder": "Rechercher une habitude...",
     "popularHabits": "Routines suggérées",
     "joinBtn": "+ Ajouter",
     "joinedBtn": "Ajoutée ✓",
-    "participants": "membres"
+    "participants": "membres",
+    "join": "Rejoindre",
+    "applying": "pratiquent",
+    "retry": "Réessayer"
   },
   "stats": {
     "subtitle": "Progrès & Analyses",
@@ -143,5 +151,14 @@
     "changePhoto": "Changer la photo",
     "photoUpdated": "Photo de profil mise à jour.",
     "photoError": "Échec du téléchargement."
+  },
+  "categories": {
+    "Fitness": "Fitness",
+    "Reading": "Lecture",
+    "Study": "Étude",
+    "Wellness": "Bien-être",
+    "Personal Growth": "Développement",
+    "General": "Général",
+    "Other": "Autre"
   }
 }

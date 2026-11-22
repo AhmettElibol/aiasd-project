@@ -53,12 +53,17 @@
     "noHabits": "Noch keine Gewohnheiten hinzugefügt.",
     "checkIn": "Erledigen",
     "done": "Erledigt",
-    "tribeActivity": "Tribe-Aktivität"
+    "tribeActivity": "Tribe-Aktivität",
+    "completedToday": "Heute erledigt",
+    "tribeRank": "Tribe-Rang",
+    "dailyProgress": "Tagesfortschritt",
+    "addNew": "Neu hinzufügen",
+    "tribeMembers": "Tribe-Mitglieder"
   },
   "habits": {
-    "title": "title",
-    "subtitle": "subtitle",
-    "todaysRoutine": "todaysRoutine",
+    "title": "Meine Gewohnheiten",
+    "subtitle": "Verfolge deine täglichen Routinen und halte deine Serie",
+    "todaysRoutine": "Heutige Routine",
     "newHabit": "+ Neue Gewohnheit",
     "filterAll": "Alle",
     "filterActive": "Aktiv",
@@ -69,13 +74,13 @@
     "completedBadge": "Erledigt",
     "emptyTitle": "Noch keine Gewohnheiten",
     "emptyDesc": "Starte deine Serie mit deiner ersten Gewohnheit.",
-    "eyebrow": "T?GLICHES TRACKING",
+    "eyebrow": "TÄGLICHES TRACKING",
     "addNew": "Neue Gewohnheit",
     "totalHabits": "Gewohnheiten gesamt",
     "completedToday": "Heute erledigt",
     "activeStreaks": "Aktive Serien",
-    "dashboard": "?bersicht",
-    "addHabit": "Gewohnheit hinzuf?gen",
+    "dashboard": "Übersicht",
+    "addHabit": "Gewohnheit hinzufügen",
     "markComplete": "markComplete",
     "completedBtn": "completedBtn"
   },
@@ -95,12 +100,15 @@
   },
   "explore": {
     "title": "Entdecken",
-    "subtitle": "Beliebte Gewohnheiten der Community",
+    "subtitle": "Füge beliebte Gewohnheiten der Community deiner Routine hinzu",
     "searchPlaceholder": "Nach Gewohnheiten suchen...",
     "popularHabits": "Empfohlene Routinen",
     "joinBtn": "+ Hinzufügen",
     "joinedBtn": "Hinzugefügt ✓",
-    "participants": "Teilnehmer"
+    "participants": "Teilnehmer",
+    "join": "Beitreten",
+    "applying": "machen mit",
+    "retry": "Erneut versuchen"
   },
   "stats": {
     "subtitle": "Fortschritt & Analyse",
@@ -143,5 +151,14 @@
     "changePhoto": "Foto ändern",
     "photoUpdated": "Profilbild aktualisiert.",
     "photoError": "Foto konnte nicht hochgeladen werden."
+  },
+  "categories": {
+    "Fitness": "Fitness",
+    "Reading": "Lesen",
+    "Study": "Lernen",
+    "Wellness": "Wohlbefinden",
+    "Personal Growth": "Persönlich",
+    "General": "Allgemein",
+    "Other": "Sonstiges"
   }
 }
