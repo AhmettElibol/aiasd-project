@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo';
 import React, { useState } from 'react';
 import {
   View,
@@ -213,9 +214,7 @@ export default function AuthScreen() {
           ]}
         >
           <View style={styles.brandHeader}>
-            <View style={[styles.logoBox, { backgroundColor: colors.primary }]}>
-              <Ionicons name="flame" size={26} color="#ffffff" />
-            </View>
+            <BrandLogo size={48} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.brandTitle, { color: colors.text }]}>HabitTribe</Text>
               <Text style={[styles.brandSubtitle, { color: colors.textMuted }]}>

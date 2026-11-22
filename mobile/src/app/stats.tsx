@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo';
 // serves: REQ-003
 // GET /auth/me
 // GET /habits
@@ -172,9 +173,7 @@ export default function StatsScreen() {
         {/* TOP HEADER */}
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <View style={styles.brand}>
-            <View style={[styles.brandLogo, { backgroundColor: colors.primary }]}>
-              <Text style={styles.logoEmoji}>🔥</Text>
-            </View>
+            <BrandLogo size={42} />
             <View>
               <Text style={[styles.brandTitle, { color: colors.text }]}>HabitTribe</Text>
               <Text style={[styles.brandSubtitle, { color: colors.textMuted }]}>

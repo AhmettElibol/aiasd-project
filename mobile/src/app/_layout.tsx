@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo';
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
@@ -163,14 +164,7 @@ function AppNavigator() {
                 },
               ]}
             >
-              <View
-                style={[
-                  styles.splashLogoBox,
-                  { backgroundColor: colors.primary },
-                ]}
-              >
-                <Ionicons name="flame" size={44} color="#ffffff" />
-              </View>
+              <BrandLogo size={92} />
             </View>
 
             <Text style={[styles.splashTitle, { color: colors.text }]}>

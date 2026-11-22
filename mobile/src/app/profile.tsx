@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -241,9 +242,7 @@ export default function ProfileScreen() {
     >
       {/* Üst Başlık */}
       <View style={styles.header}>
-        <View style={[styles.headerLogo, { backgroundColor: colors.primary }]}>
-          <Ionicons name="flame" size={22} color="#ffffff" />
-        </View>
+        <BrandLogo size={42} />
         <View>
           <Text style={[styles.headerTitle, { color: colors.text }]}>HabitTribe</Text>
           <Text style={[styles.headerSubtitle, { color: colors.textMuted }]}>

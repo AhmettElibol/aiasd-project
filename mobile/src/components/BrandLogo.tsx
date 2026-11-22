@@ -9,7 +9,7 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({
-  size = 42,
+  size = 44,
   borderRadius,
   showText = false,
   style,
