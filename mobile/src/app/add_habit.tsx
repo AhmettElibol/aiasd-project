@@ -147,7 +147,7 @@ export default function CreateHabitScreen() {
                 color: colors.text,
               },
             ]}
-            placeholder="e.g. 30 Min Workout"
+            placeholder={t('addHabit.habitPlaceholder')}
             placeholderTextColor={colors.textMuted}
             value={title}
             onChangeText={handleTitleChange}
@@ -171,7 +171,7 @@ export default function CreateHabitScreen() {
                 color: colors.text,
               },
             ]}
-            placeholder="..."
+            placeholder={t('addHabit.descPlaceholder')}
             placeholderTextColor={colors.textMuted}
             value={description}
             onChangeText={setDescription}

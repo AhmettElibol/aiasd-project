@@ -93,14 +93,29 @@
     "subtitle": "Füge deinem Tagesplan eine neue Routine hinzu",
     "habitName": "Name der Gewohnheit",
     "habitNamePlaceholder": "z.B. 20 Seiten lesen",
-    "description": "Beschreibung (Optional)",
+    "description": "Füge deinem Tagesziel eine neue Gewohnheit hinzu",
     "descriptionPlaceholder": "Kurze Notiz hinzufügen...",
     "category": "Kategorie",
     "frequency": "Häufigkeit",
     "duration": "Dauer (Minuten)",
     "reminderTime": "Erinnerungszeit",
     "saveBtn": "Speichern",
-    "cancelBtn": "Abbrechen"
+    "cancelBtn": "Abbrechen",
+    "eyebrow": "NEUE ROUTINE",
+    "habitTitle": "Name der Gewohnheit",
+    "habitPlaceholder": "z. B. 30 Min. Training",
+    "habitDesc": "Beschreibung (Optional)",
+    "descPlaceholder": "Kurze Notiz oder Ziel hinzufügen...",
+    "dailyTarget": "Tagesziel (Minuten)",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "back": "← Zurück zur Übersicht",
+    "titleMinError": "Gib einen Namen mit mindestens 2 Zeichen ein.",
+    "durationError": "Das Tagesziel muss zwischen 1 und 1440 Minuten liegen.",
+    "authTitle": "Anmeldung erforderlich",
+    "authRequired": "Bitte melde dich an, um eine Gewohnheit hinzuzufügen.",
+    "saveError": "Gewohnheit konnte nicht gespeichert werden.",
+    "networkError": "Verbindung zum Server fehlgeschlagen."
   },
   "explore": {
     "title": "Entdecken",
@@ -187,6 +202,9 @@
     "Weekly": "Wöchentlich"
   },
   "common": {
-    "min": "Min."
+    "min": "Min.",
+    "ok": "OK",
+    "awesome": "Großartig!",
+    "error": "Fehler"
   }
 }

@@ -93,14 +93,29 @@
     "subtitle": "أضف روتيناً جديداً إلى أهدافك اليومية",
     "habitName": "اسم العادة",
     "habitNamePlaceholder": "مثال: قراءة 20 صفحة",
-    "description": "الوصف (اختياري)",
+    "description": "أضف عادة جديدة إلى هدفك اليومي",
     "descriptionPlaceholder": "أضف ملاحظة قصيرة...",
     "category": "الفئة",
     "frequency": "التكرار",
     "duration": "المدة (بالدقائق)",
     "reminderTime": "وقت التذكير",
     "saveBtn": "حفظ العادة",
-    "cancelBtn": "إلغاء"
+    "cancelBtn": "إلغاء",
+    "eyebrow": "روتين جديد",
+    "habitTitle": "اسم العادة",
+    "habitPlaceholder": "مثال: 30 دقيقة تمرين",
+    "habitDesc": "الوصف (اختياري)",
+    "descPlaceholder": "أضف ملاحظة قصيرة أو هدفًا...",
+    "dailyTarget": "الهدف اليومي (بالدقائق)",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "back": "← العودة إلى الرئيسية",
+    "titleMinError": "أدخل اسم عادة لا يقل عن حرفين.",
+    "durationError": "يجب أن يكون الهدف اليومي بين 1 و 1440 دقيقة.",
+    "authTitle": "تسجيل الدخول مطلوب",
+    "authRequired": "يرجى تسجيل الدخول لإضافة عادة.",
+    "saveError": "تعذر حفظ العادة.",
+    "networkError": "تعذر الاتصال بالخادم."
   },
   "explore": {
     "title": "استكشف",
@@ -187,6 +202,9 @@
     "Weekly": "أسبوعيًا"
   },
   "common": {
-    "min": "دقيقة"
+    "min": "دقيقة",
+    "ok": "حسنًا",
+    "awesome": "رائع!",
+    "error": "خطأ"
   }
 }

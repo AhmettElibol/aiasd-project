@@ -48,6 +48,7 @@ if (!(globalThis as any).__coolveticaInstalled) {
 }
 
 import { BrandLogo } from '../components/BrandLogo';
+import { HabitAlertHost } from '../components/HabitAlertModal';
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
@@ -186,6 +187,7 @@ function AppNavigator() {
       </View>
 
       <BottomTabBar />
+      <HabitAlertHost />
 
       {splashVisible ? (
         <Animated.View

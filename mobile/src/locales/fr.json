@@ -93,14 +93,29 @@
     "subtitle": "Ajoutez une nouvelle routine à vos objectifs",
     "habitName": "Nom de l'habitude",
     "habitNamePlaceholder": "ex. Lire 20 pages",
-    "description": "Description (Optionnel)",
+    "description": "Ajoutez une nouvelle habitude à votre objectif quotidien",
     "descriptionPlaceholder": "Ajouter une courte note...",
     "category": "Catégorie",
     "frequency": "Fréquence",
     "duration": "Durée (Minutes)",
     "reminderTime": "Heure de rappel",
     "saveBtn": "Enregistrer",
-    "cancelBtn": "Annuler"
+    "cancelBtn": "Annuler",
+    "eyebrow": "NOUVELLE ROUTINE",
+    "habitTitle": "Nom de l'habitude",
+    "habitPlaceholder": "ex. 30 min d'exercice",
+    "habitDesc": "Description (Facultatif)",
+    "descPlaceholder": "Ajoutez une courte note ou un objectif...",
+    "dailyTarget": "Objectif quotidien (Minutes)",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "back": "← Retour au tableau de bord",
+    "titleMinError": "Entrez un nom d'habitude d'au moins 2 caractères.",
+    "durationError": "L'objectif quotidien doit être compris entre 1 et 1440 minutes.",
+    "authTitle": "Connexion requise",
+    "authRequired": "Veuillez vous connecter pour ajouter une habitude.",
+    "saveError": "Impossible d'enregistrer l'habitude.",
+    "networkError": "Impossible de se connecter au serveur."
   },
   "explore": {
     "title": "Explorer",
@@ -187,6 +202,9 @@
     "Weekly": "Chaque semaine"
   },
   "common": {
-    "min": "min"
+    "min": "min",
+    "ok": "OK",
+    "awesome": "Génial !",
+    "error": "Erreur"
   }
 }

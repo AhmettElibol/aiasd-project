@@ -93,14 +93,29 @@
     "subtitle": "Günlük hedefine yeni bir rutin ekle",
     "habitName": "Alışkanlık Adı",
     "habitNamePlaceholder": "Örn: 30 dk kitap oku",
-    "description": "Açıklama (İsteğe bağlı)",
+    "description": "Günlük hedefine yeni bir alışkanlık ekle",
     "descriptionPlaceholder": "Kısa bir not veya hedef ekle...",
     "category": "Kategori",
     "frequency": "Sıklık",
     "duration": "Süre (Dakika)",
     "reminderTime": "Hatırlatma Saati",
     "saveBtn": "Alışkanlığı Kaydet",
-    "cancelBtn": "Vazgeç"
+    "cancelBtn": "Vazgeç",
+    "eyebrow": "YENİ RUTİN",
+    "habitTitle": "Alışkanlık Adı",
+    "habitPlaceholder": "Örn. 30 Dakika Egzersiz",
+    "habitDesc": "Açıklama (İsteğe bağlı)",
+    "descPlaceholder": "Kısa bir not veya hedef ekle...",
+    "dailyTarget": "Günlük Hedef (Dakika)",
+    "cancel": "İptal",
+    "save": "Kaydet",
+    "back": "← Ana Sayfaya Dön",
+    "titleMinError": "En az 2 karakter içeren bir alışkanlık adı girin.",
+    "durationError": "Günlük hedef 1 ile 1440 dakika arasında olmalıdır.",
+    "authTitle": "Oturum Gerekli",
+    "authRequired": "Alışkanlık eklemek için lütfen giriş yapın.",
+    "saveError": "Alışkanlık kaydedilemedi.",
+    "networkError": "Sunucuya bağlanılamadı."
   },
   "explore": {
     "title": "Keşfet",
@@ -187,6 +202,9 @@
     "Weekly": "Haftada bir"
   },
   "common": {
-    "min": "dk"
+    "min": "dk",
+    "ok": "Tamam",
+    "awesome": "Harika!",
+    "error": "Hata"
   }
 }

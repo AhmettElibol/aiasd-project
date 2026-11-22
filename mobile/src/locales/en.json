@@ -93,14 +93,29 @@
     "subtitle": "Add a new routine to your daily goals",
     "habitName": "Habit Name",
     "habitNamePlaceholder": "e.g. Read 20 pages",
-    "description": "Description (Optional)",
+    "description": "Add a new habit to your daily goal",
     "descriptionPlaceholder": "Add a short note or goal...",
     "category": "Category",
     "frequency": "Frequency",
     "duration": "Duration (Minutes)",
     "reminderTime": "Reminder Time",
     "saveBtn": "Save Habit",
-    "cancelBtn": "Cancel"
+    "cancelBtn": "Cancel",
+    "eyebrow": "NEW ROUTINE",
+    "habitTitle": "Habit Name",
+    "habitPlaceholder": "e.g. 30 Min Workout",
+    "habitDesc": "Description (Optional)",
+    "descPlaceholder": "Add a short note or goal...",
+    "dailyTarget": "Daily Target (Minutes)",
+    "cancel": "Cancel",
+    "save": "Save",
+    "back": "← Back to Dashboard",
+    "titleMinError": "Enter a habit name with at least 2 characters.",
+    "durationError": "Daily target must be between 1 and 1440 minutes.",
+    "authTitle": "Sign In Required",
+    "authRequired": "Please sign in to add a habit.",
+    "saveError": "Habit could not be saved.",
+    "networkError": "Could not connect to server."
   },
   "explore": {
     "title": "Explore",
@@ -187,6 +202,9 @@
     "Weekly": "Weekly"
   },
   "common": {
-    "min": "min"
+    "min": "min",
+    "ok": "OK",
+    "awesome": "Awesome!",
+    "error": "Error"
   }
 }
