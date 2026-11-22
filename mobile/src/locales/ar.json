@@ -28,7 +28,12 @@
     "passwordResetSuccess": "تم تحديث كلمة المرور! يمكنك تسجيل الدخول الآن.",
     "noAccount": "ليس لديك حساب؟ إنشاء حساب",
     "hasAccount": "لديك حساب بالفعل؟ تسجيل الدخول",
-    "usernameLabel": "اسم المستخدم"
+    "usernameLabel": "اسم المستخدم",
+    "backToSignIn": "Back To Sign In",
+    "desc": "Desc",
+    "usernamePlaceholder": "Username Placeholder",
+    "verifyBtn": "Verify Btn",
+    "verifyTitle": "Verify Title"
   },
   "code": {
     "title": "رمز التحقق",
@@ -156,7 +161,9 @@
     "placeholder": "اسأل مدربك سؤالاً...",
     "send": "إرسال",
     "welcomeMessage": "مرحباً! يمكنني تحليل سجل عاداتك ومساعدتك في الحفاظ على سلسلتك. ماذا تود أن تسأل؟",
-    "dailyLimit": "المتبقي اليوم"
+    "dailyLimit": "المتبقي اليوم",
+    "aiAnswer": "????? ???? ?????? ?????????",
+    "remaining": "???????"
   },
   "profile": {
     "subtitle": "الحساب والتفضيلات",

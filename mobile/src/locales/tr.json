@@ -28,7 +28,12 @@
     "passwordResetSuccess": "Şifren güncellendi! Şimdi giriş yapabilirsin.",
     "noAccount": "Hesabın yok mu? Kayıt Ol",
     "hasAccount": "Zaten hesabın var mı? Giriş Yap",
-    "usernameLabel": "Kullanıcı Adı"
+    "usernameLabel": "Kullanıcı Adı",
+    "backToSignIn": "Back To Sign In",
+    "desc": "Desc",
+    "usernamePlaceholder": "Username Placeholder",
+    "verifyBtn": "Verify Btn",
+    "verifyTitle": "Verify Title"
   },
   "code": {
     "title": "Doğrulama Kodu",
@@ -156,7 +161,9 @@
     "placeholder": "Koçuna bir soru sor...",
     "send": "Gönder",
     "welcomeMessage": "Merhaba! Alışkanlık kayıtlarını analiz edip serini büyütmene yardımcı olabilirim. Ne sormak istersin?",
-    "dailyLimit": "Kalan günlük mesaj"
+    "dailyLimit": "Kalan günlük mesaj",
+    "aiAnswer": "AI Ko? Yan?t?",
+    "remaining": "Kalan hak"
   },
   "profile": {
     "subtitle": "Hesap & Tercihler",

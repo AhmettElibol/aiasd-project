@@ -28,7 +28,12 @@
     "passwordResetSuccess": "Mot de passe mis à jour ! Connectez-vous.",
     "noAccount": "Pas de compte ? S'inscrire",
     "hasAccount": "Déjà un compte ? Se connecter",
-    "usernameLabel": "Nom d'utilisateur"
+    "usernameLabel": "Nom d'utilisateur",
+    "backToSignIn": "Back To Sign In",
+    "desc": "Desc",
+    "usernamePlaceholder": "Username Placeholder",
+    "verifyBtn": "Verify Btn",
+    "verifyTitle": "Verify Title"
   },
   "code": {
     "title": "Code de vérification",
@@ -156,7 +161,9 @@
     "placeholder": "Posez une question à votre coach...",
     "send": "Envoyer",
     "welcomeMessage": "Bonjour ! Je peux analyser vos habitudes et vous aider à maintenir vos séries. Que souhaitez-vous savoir ?",
-    "dailyLimit": "Restant aujourd'hui"
+    "dailyLimit": "Restant aujourd'hui",
+    "aiAnswer": "R?ponse du Coach IA",
+    "remaining": "Restant"
   },
   "profile": {
     "subtitle": "Compte & Préférences",

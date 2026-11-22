@@ -28,7 +28,12 @@
     "passwordResetSuccess": "Password updated! You can now sign in.",
     "noAccount": "Don't have an account? Sign Up",
     "hasAccount": "Already have an account? Sign In",
-    "usernameLabel": "Username"
+    "usernameLabel": "Username",
+    "backToSignIn": "Back To Sign In",
+    "desc": "Desc",
+    "usernamePlaceholder": "Username Placeholder",
+    "verifyBtn": "Verify Btn",
+    "verifyTitle": "Verify Title"
   },
   "code": {
     "title": "Verification Code",
@@ -156,7 +161,9 @@
     "placeholder": "Ask your coach a question...",
     "send": "Send",
     "welcomeMessage": "Hello! I can analyze your habit logs and help you grow your streaks. What would you like to ask?",
-    "dailyLimit": "Remaining today"
+    "dailyLimit": "Remaining today",
+    "aiAnswer": "AI Coach Answer",
+    "remaining": "Remaining"
   },
   "profile": {
     "subtitle": "Account & Preferences",

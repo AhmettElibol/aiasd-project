@@ -28,7 +28,12 @@
     "passwordResetSuccess": "Passwort aktualisiert! Du kannst dich jetzt anmelden.",
     "noAccount": "Noch kein Konto? Registrieren",
     "hasAccount": "Bereits ein Konto? Anmelden",
-    "usernameLabel": "Benutzername"
+    "usernameLabel": "Benutzername",
+    "backToSignIn": "Back To Sign In",
+    "desc": "Desc",
+    "usernamePlaceholder": "Username Placeholder",
+    "verifyBtn": "Verify Btn",
+    "verifyTitle": "Verify Title"
   },
   "code": {
     "title": "Bestätigungscode",
@@ -156,7 +161,9 @@
     "placeholder": "Stelle deinem Coach eine Frage...",
     "send": "Senden",
     "welcomeMessage": "Hallo! Ich kann deine Gewohnheiten analysieren und dir helfen, deine Serien auszubauen. Was möchtest du wissen?",
-    "dailyLimit": "Heute verbleibend"
+    "dailyLimit": "Heute verbleibend",
+    "aiAnswer": "KI-Coach-Antwort",
+    "remaining": "Verbleibend"
   },
   "profile": {
     "subtitle": "Konto & Einstellungen",
