@@ -31,7 +31,7 @@ interface ExploreHabit {
 
 export default function ExploreScreen() {
   const { colors, isDark } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [items, setItems] = useState<ExploreHabit[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,7 +43,7 @@ export default function ExploreScreen() {
     setErrorMsg('');
     try {
       const token = getAuthToken();
-      const res = await fetch(`${SERVER_URL}/explore`, {
+      const res = await fetch(`${SERVER_URL}/explore?lang=${encodeURIComponent(i18n.language || 'tr')}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
 
@@ -71,7 +71,7 @@ export default function ExploreScreen() {
   const handleAddPreset = async (item: ExploreHabit) => {
     const token = getAuthToken();
     if (!token) {
-      Alert.alert(t('tabs.profile'), '401');
+      Alert.alert(t('tabs.profile'), t('explore.authRequired'));
       return;
     }
 
@@ -84,7 +84,8 @@ export default function ExploreScreen() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          title: item.name,
+          title: t(`explore.items.${item.id}`, item.name),
+          explore_id: item.id,
           category: item.category || 'General',
           frequency: item.frequency || 'Daily',
           duration: item.duration || 15,
@@ -96,9 +97,9 @@ export default function ExploreScreen() {
         throw new Error(errData.detail || 'Error');
       }
 
-      Alert.alert('🎉', `"${item.name}"`);
+      Alert.alert('🎉', `"${t(`explore.items.${item.id}`, item.name)}"`);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Error');
+      Alert.alert(t('explore.errorTitle'), err?.message || t('explore.errorTitle'));
     } finally {
       setJoiningId(null);
     }
@@ -194,7 +195,7 @@ export default function ExploreScreen() {
                     </Text>
                   </View>
                   <Text style={[styles.title, { color: colors.text }]}>
-                    {item.name}
+                    {t(`explore.items.${item.id}`, item.name)}
                   </Text>
                   {item.users !== undefined ? (
                     <Text style={[styles.usersText, { color: colors.textMuted }]}>

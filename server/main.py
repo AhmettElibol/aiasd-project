@@ -52,45 +52,75 @@ EXPLORE_CATALOG = [
     {
         "id": "exp-1",
         "name": "30 Min Morning Walk",
+        "titles": {
+            "tr": "30 Dakika Sabah Y\u00fcr\u00fcy\u00fc\u015f\u00fc",
+            "en": "30 Min Morning Walk",
+            "de": "30 Min. Morgenspaziergang",
+            "ar": "\u0645\u0634\u064a \u0635\u0628\u0627\u062d\u064a \u0644\u0645\u062f\u0629 30 \u062f\u0642\u064a\u0642\u0629",
+            "fr": "Marche matinale de 30 min",
+        },
         "category": "Fitness",
-        "users": 148,
-        "icon": "🚶",
+        "icon": "\U0001f6b6",
         "duration": 30,
         "frequency": "Daily",
     },
     {
         "id": "exp-2",
         "name": "Read 20 Pages",
+        "titles": {
+            "tr": "20 Sayfa Kitap Oku",
+            "en": "Read 20 Pages",
+            "de": "20 Seiten lesen",
+            "ar": "\u0642\u0631\u0627\u0621\u0629 20 \u0635\u0641\u062d\u0629",
+            "fr": "Lire 20 pages",
+        },
         "category": "Reading",
-        "users": 215,
-        "icon": "📚",
+        "icon": "\U0001f4da",
         "duration": 25,
         "frequency": "Daily",
     },
     {
         "id": "exp-3",
         "name": "Deep Work Focus Session",
+        "titles": {
+            "tr": "Derin Odaklanma \u00c7al\u0131\u015fmas\u0131",
+            "en": "Deep Work Focus Session",
+            "de": "Deep-Work-Fokussitzung",
+            "ar": "\u062c\u0644\u0633\u0629 \u062a\u0631\u0643\u064a\u0632 \u0639\u0645\u064a\u0642",
+            "fr": "Session de travail profond",
+        },
         "category": "Study",
-        "users": 192,
-        "icon": "💻",
+        "icon": "\U0001f4bb",
         "duration": 45,
         "frequency": "Weekdays",
     },
     {
         "id": "exp-4",
         "name": "Drink 2L Water",
+        "titles": {
+            "tr": "2 Litre Su \u0130\u00e7",
+            "en": "Drink 2L Water",
+            "de": "2 Liter Wasser trinken",
+            "ar": "\u0634\u0631\u0628 2 \u0644\u062a\u0631 \u0645\u0646 \u0627\u0644\u0645\u0627\u0621",
+            "fr": "Boire 2 L d'eau",
+        },
         "category": "Wellness",
-        "users": 310,
-        "icon": "💧",
+        "icon": "\U0001f4a7",
         "duration": 5,
         "frequency": "Daily",
     },
     {
         "id": "exp-5",
         "name": "10 Min Mindfulness & Breathing",
+        "titles": {
+            "tr": "10 Dakika Nefes ve Fark\u0131ndal\u0131k",
+            "en": "10 Min Mindfulness & Breathing",
+            "de": "10 Min. Achtsamkeit & Atmung",
+            "ar": "10 \u062f\u0642\u0627\u0626\u0642 \u062a\u0623\u0645\u0644 \u0648\u062a\u0646\u0641\u0633",
+            "fr": "10 min de pleine conscience",
+        },
         "category": "Wellness",
-        "users": 124,
-        "icon": "🧘",
+        "icon": "\U0001f9d8",
         "duration": 10,
         "frequency": "Daily",
     },
@@ -179,6 +209,7 @@ def init_db() -> None:
             ("frequency", "TEXT NOT NULL DEFAULT 'Daily'"),
             ("duration", "INTEGER NOT NULL DEFAULT 15"),
             ("last_checkin_date", "TEXT"),
+            ("explore_id", "TEXT NOT NULL DEFAULT ''"),
         ]
         for col_name, col_def in migrations:
             if col_name not in existing_cols:
@@ -621,6 +652,7 @@ def create_habit(data: dict | None = None, user: str = Depends(optional_user)):
     description = str(data.get("description", "")).strip()
     category = str(data.get("category", "General")).strip() or "General"
     frequency = str(data.get("frequency", "Daily")).strip() or "Daily"
+    explore_id = str(data.get("explore_id", "")).strip()
     try:
         duration = int(data.get("duration", 15))
     except (TypeError, ValueError):
@@ -630,10 +662,10 @@ def create_habit(data: dict | None = None, user: str = Depends(optional_user)):
         cur = conn.execute(
             """
             INSERT INTO habits (
-                user_email, title, description, category, frequency, duration, streak, total_completed
-            ) VALUES (?, ?, ?, ?, ?, ?, 0, 0)
+                user_email, title, description, category, frequency, duration, explore_id, streak, total_completed
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)
             """,
-            (user, title, description, category, frequency, duration),
+            (user, title, description, category, frequency, duration, explore_id),
         )
         habit_id = cur.lastrowid
 
@@ -696,8 +728,37 @@ def check_in(habit_id: int, user: str = Depends(optional_user)):
 
 
 @app.get("/explore")
-def get_explore():
-    return {"items": EXPLORE_CATALOG}
+def get_explore(lang: str = "en"):
+    lang_code = lang.strip().lower() if lang else "en"
+    items = []
+    with get_db() as conn:
+        for item in EXPLORE_CATALOG:
+            titles = item.get("titles", {})
+            all_titles = [t.strip().lower() for t in titles.values() if t.strip()]
+            placeholders = ",".join("?" for _ in all_titles)
+            row = conn.execute(
+                f"""
+                SELECT COUNT(DISTINCT user_email) AS cnt
+                FROM habits
+                WHERE explore_id = ?
+                   OR LOWER(TRIM(title)) IN ({placeholders})
+                """,
+                [item["id"], *all_titles],
+            ).fetchone()
+            real_users = int(row["cnt"]) if row and row["cnt"] is not None else 0
+            display_name = titles.get(lang_code) or titles.get("en") or item["name"]
+            items.append(
+                {
+                    "id": item["id"],
+                    "name": display_name,
+                    "category": item["category"],
+                    "users": real_users,
+                    "icon": item["icon"],
+                    "duration": item["duration"],
+                    "frequency": item["frequency"],
+                }
+            )
+    return {"items": items}
 
 
 @app.get("/tribe")

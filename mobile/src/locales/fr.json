@@ -50,7 +50,7 @@
     "todaysHabits": "Habitudes du jour",
     "viewAll": "Voir tout",
     "addHabit": "+ Ajouter",
-    "noHabits": "Aucune habitude ajoutée.",
+    "noHabits": "Aucune habitude ajoutée pour le moment.",
     "checkIn": "Valider",
     "done": "Terminé",
     "tribeActivity": "Activité de la tribu",
@@ -108,7 +108,16 @@
     "participants": "membres",
     "join": "Rejoindre",
     "applying": "pratiquent",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "errorTitle": "Erreur",
+    "authRequired": "Veuillez vous connecter pour ajouter des habitudes.",
+    "items": {
+      "exp-1": "Marche matinale de 30 min",
+      "exp-2": "Lire 20 pages",
+      "exp-3": "Session de travail profond",
+      "exp-4": "Boire 2 L d'eau",
+      "exp-5": "10 min de pleine conscience"
+    }
   },
   "stats": {
     "subtitle": "Progrès & Analyses",

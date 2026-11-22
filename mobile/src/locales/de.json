@@ -108,7 +108,16 @@
     "participants": "Teilnehmer",
     "join": "Beitreten",
     "applying": "machen mit",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "errorTitle": "Fehler",
+    "authRequired": "Bitte melde dich an, um Gewohnheiten hinzuzufügen.",
+    "items": {
+      "exp-1": "30 Min. Morgenspaziergang",
+      "exp-2": "20 Seiten lesen",
+      "exp-3": "Deep-Work-Fokussitzung",
+      "exp-4": "2 Liter Wasser trinken",
+      "exp-5": "10 Min. Achtsamkeit & Atmung"
+    }
   },
   "stats": {
     "subtitle": "Fortschritt & Analyse",
