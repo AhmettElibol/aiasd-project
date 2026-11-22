@@ -1,6 +1,52 @@
-import { cloneElement as _cloneEl } from 'react';
 import { Platform as _RNPlatform, StyleSheet as _RNStyleSheet, Text as _RNText, TextInput as _RNTextInput } from 'react-native';
 import { useFonts as _useFonts } from 'expo-font';
+
+const _withCoolvetica = (type: any, props: any) => {
+  if ((type === _RNText || type === _RNTextInput) && props) {
+    const flat = _RNStyleSheet.flatten(props.style) || {};
+    if (!flat.fontFamily || flat.fontFamily === 'System' || flat.fontFamily === 'sans-serif') {
+      const override: any = { fontFamily: 'CoolveticaRg' };
+      if (_RNPlatform.OS === 'android' && flat.fontWeight) {
+        override.fontWeight = 'normal';
+      }
+      return { ...props, style: [props.style, override] };
+    }
+  }
+  return props;
+};
+
+if (!(globalThis as any).__coolveticaInstalled) {
+  (globalThis as any).__coolveticaInstalled = true;
+  const origCreateElement = React.createElement;
+  (React as any).createElement = function (type: any, props: any, ...children: any[]) {
+    return origCreateElement.call(this, type, _withCoolvetica(type, props), ...children);
+  };
+  try {
+    const jsxRuntime = require('react/jsx-runtime');
+    if (jsxRuntime?.jsx) {
+      const origJsx = jsxRuntime.jsx;
+      jsxRuntime.jsx = function (type: any, props: any, key: any) {
+        return origJsx.call(this, type, _withCoolvetica(type, props), key);
+      };
+    }
+    if (jsxRuntime?.jsxs) {
+      const origJsxs = jsxRuntime.jsxs;
+      jsxRuntime.jsxs = function (type: any, props: any, key: any) {
+        return origJsxs.call(this, type, _withCoolvetica(type, props), key);
+      };
+    }
+  } catch {}
+  try {
+    const jsxDevRuntime = require('react/jsx-dev-runtime');
+    if (jsxDevRuntime?.jsxDEV) {
+      const origJsxDEV = jsxDevRuntime.jsxDEV;
+      jsxDevRuntime.jsxDEV = function (type: any, props: any, ...rest: any[]) {
+        return origJsxDEV.call(this, type, _withCoolvetica(type, props), ...rest);
+      };
+    }
+  } catch {}
+}
+
 import { BrandLogo } from '../components/BrandLogo';
 import React, { useEffect, useState, useRef } from 'react';
 import {
@@ -190,35 +236,12 @@ function AppNavigator() {
 }
 
 
-const applyGlobalFont = () => {
-  const patchComponent = (Comp: any) => {
-    if (!Comp?.render || Comp.__coolveticaPatched) return;
-    Comp.__coolveticaPatched = true;
-    const origRender = Comp.render;
-    Comp.render = function (...args: any[]) {
-      const el = origRender.call(this, ...args);
-      if (!el || !el.props) return el;
-      const flat = _RNStyleSheet.flatten(el.props.style) || {};
-      const override: any = { fontFamily: 'CoolveticaRg' };
-      if (_RNPlatform.OS === 'android' && flat.fontWeight) {
-        override.fontWeight = 'normal';
-      }
-      return _cloneEl(el, {
-        style: [el.props.style, override],
-      });
-    };
-  };
-  patchComponent(_RNText);
-  patchComponent(_RNTextInput);
-};
 
 export default function RootLayout() {
-  const [fontsLoaded] = _useFonts({
+  const [_fontsLoaded] = _useFonts({
     CoolveticaRg: require('../../assets/fonts/CoolveticaRg.ttf'),
   });
-  if (fontsLoaded) {
-    applyGlobalFont();
-  }
+
 
   return (
     <ThemeProvider>
