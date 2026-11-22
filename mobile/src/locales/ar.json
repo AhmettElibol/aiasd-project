@@ -56,9 +56,9 @@
     "tribeActivity": "نشاط المجموعة"
   },
   "habits": {
-    "title": "عاداتي",
-    "subtitle": "تابع روتينك اليومي وحافظ على سلسلتك",
-    "todaysRoutine": "روتين اليوم",
+    "title": "title",
+    "subtitle": "subtitle",
+    "todaysRoutine": "todaysRoutine",
     "newHabit": "+ إضافة عادة",
     "filterAll": "الكل",
     "filterActive": "النشطة",
@@ -68,7 +68,16 @@
     "markDone": "إنجاز",
     "completedBadge": "مكتمل",
     "emptyTitle": "لا توجد عادات بعد",
-    "emptyDesc": "ابدأ سلسلتك بإضافة عادتك الأولى."
+    "emptyDesc": "ابدأ سلسلتك بإضافة عادتك الأولى.",
+    "eyebrow": "?????? ??????",
+    "addNew": "???? ?????",
+    "totalHabits": "?????? ???????",
+    "completedToday": "???????? ?????",
+    "activeStreaks": "??????? ??????",
+    "dashboard": "???? ??????",
+    "addHabit": "????? ????",
+    "markComplete": "markComplete",
+    "completedBtn": "completedBtn"
   },
   "addHabit": {
     "title": "عادة جديدة",
@@ -130,9 +139,9 @@
     "signOutConfirm": "هل أنت متأكد أنك تريد تسجيل الخروج؟",
     "cancel": "إلغاء",
     "usernameLabel": "اسم المستخدم",
-"usernamePlaceholder": "username",
-"changePhoto": "تغيير الصورة",
-"photoUpdated": "تم تحديث الصورة الشخصية.",
-"photoError": "فشل تحميل الصورة."
+    "usernamePlaceholder": "username",
+    "changePhoto": "تغيير الصورة",
+    "photoUpdated": "تم تحديث الصورة الشخصية.",
+    "photoError": "فشل تحميل الصورة."
   }
 }

@@ -56,9 +56,9 @@
     "tribeActivity": "Activité de la tribu"
   },
   "habits": {
-    "title": "Mes habitudes",
-    "subtitle": "Suivez vos routines quotidiennes et gardez votre série",
-    "todaysRoutine": "Routine du jour",
+    "title": "title",
+    "subtitle": "subtitle",
+    "todaysRoutine": "todaysRoutine",
     "newHabit": "+ Nouvelle habitude",
     "filterAll": "Toutes",
     "filterActive": "Actives",
@@ -68,7 +68,16 @@
     "markDone": "Terminer",
     "completedBadge": "Terminée",
     "emptyTitle": "Aucune habitude",
-    "emptyDesc": "Commencez votre série en ajoutant votre première habitude."
+    "emptyDesc": "Commencez votre série en ajoutant votre première habitude.",
+    "eyebrow": "SUIVI QUOTIDIEN",
+    "addNew": "Nouvelle habitude",
+    "totalHabits": "Total des habitudes",
+    "completedToday": "Termin?es aujourd'hui",
+    "activeStreaks": "S?ries actives",
+    "dashboard": "Tableau de bord",
+    "addHabit": "Ajouter une habitude",
+    "markComplete": "markComplete",
+    "completedBtn": "completedBtn"
   },
   "addHabit": {
     "title": "Nouvelle habitude",
@@ -130,9 +139,9 @@
     "signOutConfirm": "Voulez-vous vraiment vous déconnecter ?",
     "cancel": "Annuler",
     "usernameLabel": "Nom d'utilisateur",
-"usernamePlaceholder": "utilisateur",
-"changePhoto": "Changer la photo",
-"photoUpdated": "Photo de profil mise à jour.",
-"photoError": "Échec du téléchargement."
+    "usernamePlaceholder": "utilisateur",
+    "changePhoto": "Changer la photo",
+    "photoUpdated": "Photo de profil mise à jour.",
+    "photoError": "Échec du téléchargement."
   }
 }

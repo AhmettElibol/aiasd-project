@@ -56,9 +56,9 @@
     "tribeActivity": "Tribe Aktivitesi"
   },
   "habits": {
-    "title": "Alışkanlıklarım",
-    "subtitle": "Günlük rutinlerini takip et ve serini koru",
-    "todaysRoutine": "Bugünkü rutin",
+    "title": "title",
+    "subtitle": "subtitle",
+    "todaysRoutine": "todaysRoutine",
     "newHabit": "+ Alışkanlık Ekle",
     "filterAll": "Tümü",
     "filterActive": "Devam Eden",
@@ -68,7 +68,16 @@
     "markDone": "Tamamla",
     "completedBadge": "Tamamlandı",
     "emptyTitle": "Henüz alışkanlık yok",
-    "emptyDesc": "İlk alışkanlığını ekleyerek serini başlat."
+    "emptyDesc": "İlk alışkanlığını ekleyerek serini başlat.",
+    "eyebrow": "G?NL?K TAK?P",
+    "addNew": "Yeni Al??kanl?k",
+    "totalHabits": "Toplam Al??kanl?k",
+    "completedToday": "Bug?n Tamamlanan",
+    "activeStreaks": "Aktif Seri",
+    "dashboard": "Ana Panel",
+    "addHabit": "Al??kanl?k Ekle",
+    "markComplete": "markComplete",
+    "completedBtn": "completedBtn"
   },
   "addHabit": {
     "title": "Yeni Alışkanlık",
@@ -130,9 +139,9 @@
     "signOutConfirm": "Hesabından çıkış yapmak istediğine emin misin?",
     "cancel": "İptal",
     "usernameLabel": "Kullanıcı Adı",
-"usernamePlaceholder": "kullanici_adi",
-"changePhoto": "Fotoğrafı Değiştir",
-"photoUpdated": "Profil fotoğrafı güncellendi.",
-"photoError": "Fotoğraf yüklenemedi."
+    "usernamePlaceholder": "kullanici_adi",
+    "changePhoto": "Fotoğrafı Değiştir",
+    "photoUpdated": "Profil fotoğrafı güncellendi.",
+    "photoError": "Fotoğraf yüklenemedi."
   }
 }

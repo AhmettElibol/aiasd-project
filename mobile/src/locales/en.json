@@ -56,9 +56,9 @@
     "tribeActivity": "Tribe Activity"
   },
   "habits": {
-    "title": "My Habits",
-    "subtitle": "Track your daily routines and keep your streak alive",
-    "todaysRoutine": "Today's routine",
+    "title": "title",
+    "subtitle": "subtitle",
+    "todaysRoutine": "todaysRoutine",
     "newHabit": "+ Add Habit",
     "filterAll": "All",
     "filterActive": "Active",
@@ -68,7 +68,16 @@
     "markDone": "Complete",
     "completedBadge": "Completed",
     "emptyTitle": "No habits yet",
-    "emptyDesc": "Start your streak by adding your first habit."
+    "emptyDesc": "Start your streak by adding your first habit.",
+    "eyebrow": "DAILY TRACKING",
+    "addNew": "New Habit",
+    "totalHabits": "Total Habits",
+    "completedToday": "Completed Today",
+    "activeStreaks": "Active Streaks",
+    "dashboard": "Dashboard",
+    "addHabit": "Add Habit",
+    "markComplete": "markComplete",
+    "completedBtn": "completedBtn"
   },
   "addHabit": {
     "title": "New Habit",
@@ -130,9 +139,9 @@
     "signOutConfirm": "Are you sure you want to sign out?",
     "cancel": "Cancel",
     "usernameLabel": "Username",
-"usernamePlaceholder": "username",
-"changePhoto": "Change Photo",
-"photoUpdated": "Profile photo updated.",
-"photoError": "Failed to upload photo."
+    "usernamePlaceholder": "username",
+    "changePhoto": "Change Photo",
+    "photoUpdated": "Profile photo updated.",
+    "photoError": "Failed to upload photo."
   }
 }

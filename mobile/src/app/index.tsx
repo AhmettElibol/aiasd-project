@@ -214,7 +214,7 @@ export default function AuthScreen() {
           ]}
         >
           <View style={styles.brandHeader}>
-            <BrandLogo size={48} />
+            <BrandLogo size={64} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.brandTitle, { color: colors.text }]}>HabitTribe</Text>
               <Text style={[styles.brandSubtitle, { color: colors.textMuted }]}>

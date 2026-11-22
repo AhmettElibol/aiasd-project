@@ -56,9 +56,9 @@
     "tribeActivity": "Tribe-Aktivität"
   },
   "habits": {
-    "title": "Meine Gewohnheiten",
-    "subtitle": "Verfolge deine täglichen Routinen",
-    "todaysRoutine": "Heutige Routine",
+    "title": "title",
+    "subtitle": "subtitle",
+    "todaysRoutine": "todaysRoutine",
     "newHabit": "+ Neue Gewohnheit",
     "filterAll": "Alle",
     "filterActive": "Aktiv",
@@ -68,7 +68,16 @@
     "markDone": "Erledigen",
     "completedBadge": "Erledigt",
     "emptyTitle": "Noch keine Gewohnheiten",
-    "emptyDesc": "Starte deine Serie mit deiner ersten Gewohnheit."
+    "emptyDesc": "Starte deine Serie mit deiner ersten Gewohnheit.",
+    "eyebrow": "T?GLICHES TRACKING",
+    "addNew": "Neue Gewohnheit",
+    "totalHabits": "Gewohnheiten gesamt",
+    "completedToday": "Heute erledigt",
+    "activeStreaks": "Aktive Serien",
+    "dashboard": "?bersicht",
+    "addHabit": "Gewohnheit hinzuf?gen",
+    "markComplete": "markComplete",
+    "completedBtn": "completedBtn"
   },
   "addHabit": {
     "title": "Neue Gewohnheit",
@@ -130,9 +139,9 @@
     "signOutConfirm": "Möchtest du dich wirklich abmelden?",
     "cancel": "Abbrechen",
     "usernameLabel": "Benutzername",
-"usernamePlaceholder": "benutzername",
-"changePhoto": "Foto ändern",
-"photoUpdated": "Profilbild aktualisiert.",
-"photoError": "Foto konnte nicht hochgeladen werden."
+    "usernamePlaceholder": "benutzername",
+    "changePhoto": "Foto ändern",
+    "photoUpdated": "Profilbild aktualisiert.",
+    "photoError": "Foto konnte nicht hochgeladen werden."
   }
 }
