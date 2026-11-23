@@ -320,7 +320,7 @@ export default function ChatScreen() {
                       { color: isDark ? '#818cf8' : '#4f46e5' },
                     ]}
                   >
-                    {t('chat.aiAnswer')}
+                    AI answer
                   </Text>
                   <Text style={[styles.aiTimeText, { color: colors.textMuted }]}>
                     {item.timestamp}
