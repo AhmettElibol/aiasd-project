@@ -5,7 +5,6 @@ let activeSound: any = null;
 export async function startAlarmSound(loop = true): Promise<void> {
   try {
     await stopAlarmSound();
-    const { Audio } = await import('expo-av');
     await Audio.setAudioModeAsync({
       allowsRecordingIOS: false,
       playsInSilentModeIOS: true,
@@ -13,7 +12,7 @@ export async function startAlarmSound(loop = true): Promise<void> {
       shouldDuckAndroid: false,
     });
     const alarmAsset = require('../../assets/sounds/alarm_chime.wav');
-    const { sound } = await Audio.Sound.createAsync(alarmAsset, {
+    const { sound } = await any.createAsync(alarmAsset, {
       shouldPlay: true,
       isLooping: loop,
       volume: 1.0,
