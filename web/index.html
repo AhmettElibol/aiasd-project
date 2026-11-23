@@ -1,35 +1,195 @@
-New-Item -ItemType Directory -Force -Path "web"
-
-@'
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HabitTribe Web Client</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HabitTribe ? Web Client</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --primary: #6366f1; --green: #10b981; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .wrap { max-width: 820px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input { flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: var(--text); }
+    button { padding: 10px 16px; border-radius: 10px; border: none; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; }
+    button.green { background: var(--green); }
+    button.ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .habit { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
+    .badge { font-size: 12px; color: #fbbf24; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .ai-box { margin-top: 10px; padding: 12px; border-radius: 10px; background: rgba(99,102,241,0.14); border: 1px solid rgba(99,102,241,0.35); }
+    .ai-label { font-size: 11px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; margin-bottom: 4px; }
+    .err { color: #f87171; font-size: 13px; margin-top: 6px; }
+  </style>
 </head>
 <body>
-    <!-- serves: REQ-002 -->
-    <h1>HabitTribe App</h1>
-    <form id="habit-form">
-        <input type="text" id="title" placeholder="Habit Title" required />
-        <button type="submit">Create Habit</button>
-    </form>
-    <div id="result"></div>
+  <!-- serves: REQ-001, REQ-002, REQ-003, REQ-004, REQ-009 -->
+  <div class="wrap">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <h1>HabitTribe Web Client</h1>
+        <div class="muted" id="user-status">Not signed in</div>
+      </div>
+      <button class="ghost" id="logout-btn" style="display:none;" onclick="logout()">Sign Out</button>
+    </div>
 
-    <script>
-        document.getElementById('habit-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const title = document.getElementById('title').value;
-            const res = await fetch('/habits', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title: title })
-            });
-            const data = await res.json();
-            document.getElementById('result').innerText = JSON.stringify(data);
-        });
-    </script>
+    <div class="card" id="auth-card">
+      <h3>1. Student Login (Email OTP)</h3>
+      <div class="row">
+        <input type="email" id="email-input" placeholder="student@atlas.edu.tr" />
+        <button onclick="sendCode()">Send Code</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <input type="text" id="code-input" placeholder="4-digit PIN code" maxlength="6" />
+        <button class="green" onclick="verifyCode()">Verify &amp; Sign In</button>
+      </div>
+      <div class="err" id="auth-err"></div>
+    </div>
+
+    <div class="card">
+      <h3>2. Habits &amp; Daily Check-In</h3>
+      <form id="habit-form" class="row">
+        <input type="text" id="title" placeholder="New habit title (e.g. 30 Min Study)" required />
+        <button type="submit">Create Habit</button>
+      </form>
+      <div id="result" class="muted" style="margin-top:6px;"></div>
+      <div id="habit-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>3. Streak &amp; Progress Stats</h3>
+      <div class="row" id="stats-row">
+        <div class="muted">Sign in or create a habit to view live stats.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4. AI Habit Coach</h3>
+      <div class="row">
+        <input type="text" id="chat-input" placeholder="Ask the AI coach about your streaks..." />
+        <button onclick="askCoach()">Send</button>
+      </div>
+      <div id="chat-output"></div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('ht_token') || '';
+    let userEmail = localStorage.getItem('ht_email') || '';
+
+    function headers() {
+      const h = { 'Content-Type': 'application/json' };
+      if (token) h['Authorization'] = 'Bearer ' + token;
+      return h;
+    }
+
+    function updateAuthUI() {
+      document.getElementById('user-status').innerText = token ? 'Signed in as ' + userEmail : 'Not signed in (Guest mode)';
+      document.getElementById('logout-btn').style.display = token ? 'inline-block' : 'none';
+    }
+
+    function logout() {
+      token = '';
+      userEmail = '';
+      localStorage.removeItem('ht_token');
+      localStorage.removeItem('ht_email');
+      updateAuthUI();
+      loadAll();
+    }
+
+    async function sendCode() {
+      const email = document.getElementById('email-input').value.trim();
+      document.getElementById('auth-err').innerText = '';
+      const res = await fetch('/auth/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById('auth-err').innerText = data.detail || 'Error sending code'; return; }
+      document.getElementById('auth-err').innerText = 'Code sent! Check your email or server code.txt.';
+    }
+
+    async function verifyCode() {
+      const email = document.getElementById('email-input').value.trim();
+      const code = document.getElementById('code-input').value.trim();
+      document.getElementById('auth-err').innerText = '';
+      const res = await fetch('/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, code }) });
+      const data = await res.json();
+      if (!res.ok) { document.getElementById('auth-err').innerText = data.detail || 'Invalid verification code'; return; }
+      token = data.access_token;
+      userEmail = email;
+      localStorage.setItem('ht_token', token);
+      localStorage.setItem('ht_email', userEmail);
+      updateAuthUI();
+      loadAll();
+    }
+
+    document.getElementById('habit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      if (!title) return;
+      const res = await fetch('/habits', { method: 'POST', headers: headers(), body: JSON.stringify({ title }) });
+      const data = await res.json();
+      document.getElementById('title').value = '';
+      document.getElementById('result').innerText = res.ok ? 'Saved: ' + data.title : (data.detail || 'Error');
+      loadAll();
+    });
+
+    async function checkIn(id) {
+      await fetch('/habits/' + id + '/check-in', { method: 'POST', headers: headers() });
+      loadAll();
+    }
+
+    async function loadAll() {
+      try {
+        const [hRes, sRes] = await Promise.all([
+          fetch('/habits', { headers: headers() }),
+          fetch('/stats', { headers: headers() })
+        ]);
+        if (hRes.ok) {
+          const habits = await hRes.json();
+          const list = Array.isArray(habits) ? habits : (habits.habits || []);
+          document.getElementById('habit-list').innerHTML = list.map(h => `
+            <div class="habit">
+              <div>
+                <strong>${h.title || h.name}</strong>
+                <div class="badge">?? ${h.streak || 0} day streak</div>
+              </div>
+              <button class="green" onclick="checkIn(${h.id})">${(h.completed || h.completed_today) ? 'Completed ?' : 'Complete'}</button>
+            </div>
+          `).join('');
+        }
+        if (sRes.ok) {
+          const s = await sRes.json();
+          document.getElementById('stats-row').innerHTML = `
+            <div><strong>Total Completed:</strong> ${s.total_completed ?? 0}</div>
+            <div><strong>Current Streak:</strong> ?? ${s.current_streak ?? 0} days</div>
+            <div><strong>Success Rate:</strong> ${s.success_rate ?? 0}%</div>
+          `;
+        }
+      } catch (err) {}
+    }
+
+    async function askCoach() {
+      const msg = document.getElementById('chat-input').value.trim();
+      if (!msg) return;
+      const out = document.getElementById('chat-output');
+      out.innerHTML = '<div class="muted" style="margin-top:8px;">Thinking...</div>';
+      const res = await fetch('/chat', { method: 'POST', headers: headers(), body: JSON.stringify({ message: msg }) });
+      const data = await res.json();
+      if (!res.ok) {
+        out.innerHTML = `<div class="err">${data.detail || 'AI Coach unavailable'}</div>`;
+        return;
+      }
+      out.innerHTML = `
+        <div class="ai-box">
+          <div class="ai-label">AI answer (${data.remaining_today ?? ''}/20 left today)</div>
+          <div>${data.answer}</div>
+        </div>
+      `;
+    }
+
+    updateAuthUI();
+    loadAll();
+  </script>
 </body>
 </html>
-'@ | Set-Content -Path "web/index.html" -Encoding UTF8
