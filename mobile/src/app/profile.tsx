@@ -4,6 +4,7 @@ import {
   View,
   Text,
   TextInput,
+  Share,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
@@ -36,6 +37,15 @@ interface TribeMember {
   avatar_url?: string | null;
 }
 
+const BADGE_ICON_MAP: Record<string, { name: keyof typeof Ionicons.glyphMap; color: string }> = {
+  first_step: { name: 'leaf', color: '#10b981' },
+  streak_3: { name: 'flame', color: '#f97316' },
+  streak_7: { name: 'flash', color: '#eab308' },
+  habit_builder: { name: 'layers', color: '#6366f1' },
+  xp_250: { name: 'diamond', color: '#06b6d4' },
+  level_3: { name: 'trophy', color: '#f59e0b' },
+};
+
 export default function ProfileScreen() {
   const router = useRouter();
   const { colors, isDark, toggleTheme } = useTheme();
@@ -44,6 +54,13 @@ export default function ProfileScreen() {
   const [user, setUserState] = useState<AuthUser | null>(getAuthUser());
   const [tribeMembers, setTribeMembers] = useState<TribeMember[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [gamification, setGamification] = useState<any>(null);
+  const [buyingFreeze, setBuyingFreeze] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [joiningTribe, setJoiningTribe] = useState(false);
+  const [receivedCheers, setReceivedCheers] = useState<string[]>([]);
+  const [cheeringEmail, setCheeringEmail] = useState<string | null>(null);
 
   // Profil düzenleme state'leri
   const [isEditing, setIsEditing] = useState(false);
@@ -81,6 +98,22 @@ export default function ProfileScreen() {
         const list = Array.isArray(tribeData) ? tribeData : tribeData.members || [];
         setTribeMembers(list.filter((m: TribeMember) => m.email !== getAuthUser()?.email));
       }
+
+      const invRes = await fetch(`${API_URL}/tribe/invite`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => null);
+      if (invRes && invRes.ok) {
+        const invData = await invRes.json();
+        setInviteCode(invData.invite_code || '');
+        setReceivedCheers(Array.isArray(invData.received_cheers_today) ? invData.received_cheers_today : []);
+      }
+
+      const gamRes = await fetch(`${API_URL}/gamification`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => null);
+      if (gamRes && gamRes.ok) {
+        setGamification(await gamRes.json());
+      }
     } catch {
       // Yerel önbellekteki kullanıcı bilgisi gösterilmeye devam eder
     }
@@ -91,6 +124,112 @@ export default function ProfileScreen() {
       fetchProfileAndTribe();
     }, [])
   );
+
+  const handleShareInviteCode = async () => {
+    if (!inviteCode) return;
+    try {
+      await Share.share({
+        message: `${String(t('tribe.shareText'))} ${inviteCode}`,
+      });
+    } catch {
+      // Paylasim iptal edildi
+    }
+  };
+
+  const handleJoinTribe = async () => {
+    const code = joinCodeInput.trim().toUpperCase();
+    const token = getAuthToken();
+    if (!code || !token) return;
+    setJoiningTribe(true);
+    try {
+      const res = await fetch(`${API_URL}/tribe/join`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ invite_code: code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        Alert.alert(String(t('profile.errorTitle')), data.detail || 'Error');
+        return;
+      }
+      setJoinCodeInput('');
+      await fetchProfileAndTribe();
+      Alert.alert(String(t('common.awesome')), String(t('tribe.joinedSuccess')));
+    } finally {
+      setJoiningTribe(false);
+    }
+  };
+
+  const handleCheerMember = async (memberEmail: string) => {
+    const token = getAuthToken();
+    if (!token || !memberEmail) return;
+    setCheeringEmail(memberEmail);
+    try {
+      const res = await fetch(`${API_URL}/tribe/cheer`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ target_email: memberEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        if (data.gamification) setGamification(data.gamification);
+        setTribeMembers((prev) =>
+          prev.map((m) => (m.email === memberEmail ? { ...m, cheered_today: true } : m))
+        );
+        Alert.alert(String(t('tribe.cheerSentTitle')), String(t('tribe.cheerSentMsg')));
+      }
+    } finally {
+      setCheeringEmail(null);
+    }
+  };
+
+  const handleBuyStreakFreeze = async () => {
+    const token = getAuthToken();
+    if (!token || !gamification) return;
+    if ((gamification.total_xp || 0) < (gamification.freeze_cost || 100)) {
+      Alert.alert(
+        String(t('gamification.freezeTitle')),
+        String(t('gamification.insufficientXp'))
+      );
+      return;
+    }
+
+    setBuyingFreeze(true);
+    try {
+      const res = await fetch(`${API_URL}/gamification/buy-freeze`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        Alert.alert(
+          String(t('gamification.freezeTitle')),
+          data.detail || String(t('gamification.insufficientXp'))
+        );
+        return;
+      }
+      if (data.gamification) {
+        setGamification(data.gamification);
+      }
+      Alert.alert(
+        String(t('gamification.freezeBoughtTitle')),
+        String(t('gamification.freezeBoughtMsg'))
+      );
+    } catch {
+      Alert.alert(String(t('profile.errorTitle')), String(t('profile.networkError')));
+    } finally {
+      setBuyingFreeze(false);
+    }
+  };
 
   const startEditing = () => {
     setEditUsername(user?.username || '');
@@ -500,6 +639,75 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* INVITE CODE & JOIN BAR */}
+        {inviteCode ? (
+          <View
+            style={[
+              styles.inviteBox,
+              { backgroundColor: colors.cardInnerBg, borderColor: colors.border },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <Text style={[styles.rowCaption, { color: colors.textMuted }]}>
+                  {String(t('tribe.inviteCodeLabel'))}
+                </Text>
+                <Text style={[styles.inviteCodeText, { color: colors.primary }]}>
+                  {inviteCode}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.shareInviteBtn, { backgroundColor: colors.primary }]}
+                onPress={handleShareInviteCode}
+              >
+                <Ionicons name="share-social-outline" size={15} color="#ffffff" />
+                <Text style={styles.shareInviteBtnText}>
+                  {String(t('tribe.shareInviteBtn'))}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.joinRow}>
+              <TextInput
+                style={[
+                  styles.joinInput,
+                  {
+                    backgroundColor: colors.containerBg,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
+                placeholder={String(t('tribe.joinPlaceholder'))}
+                placeholderTextColor={colors.textMuted}
+                value={joinCodeInput}
+                onChangeText={setJoinCodeInput}
+                autoCapitalize="characters"
+                maxLength={12}
+              />
+              <TouchableOpacity
+                style={[styles.joinBtn, { backgroundColor: '#10b981' }]}
+                onPress={handleJoinTribe}
+                disabled={joiningTribe}
+              >
+                {joiningTribe ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.joinBtnText}>{String(t('tribe.joinBtn'))}</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            {receivedCheers.length > 0 ? (
+              <View style={styles.receivedCheersRow}>
+                <Ionicons name="sparkles" size={14} color="#f59e0b" />
+                <Text style={[styles.receivedCheersText, { color: colors.text }]}>
+                  {String(t('tribe.receivedCheers'))} {receivedCheers.join(', ')}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
         {tribeMembers.length === 0 ? (
           <View
             style={[
@@ -543,9 +751,34 @@ export default function ProfileScreen() {
                     </Text>
                   ) : null}
                 </View>
-                <View style={styles.activeBadge}>
-                  <Text style={styles.activeBadgeText}>{t('profile.approved')}</Text>
-                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.cheerBtn,
+                    {
+                      backgroundColor: (member as any).cheered_today
+                        ? 'rgba(16, 185, 129, 0.16)'
+                        : 'rgba(99, 102, 241, 0.15)',
+                    },
+                  ]}
+                  onPress={() => handleCheerMember(member.email)}
+                  disabled={Boolean((member as any).cheered_today) || cheeringEmail === member.email}
+                >
+                  <Ionicons
+                    name={(member as any).cheered_today ? 'checkmark-circle' : 'thumbs-up-outline'}
+                    size={14}
+                    color={(member as any).cheered_today ? '#10b981' : colors.primary}
+                  />
+                  <Text
+                    style={[
+                      styles.cheerBtnText,
+                      { color: (member as any).cheered_today ? '#10b981' : colors.primary },
+                    ]}
+                  >
+                    {(member as any).cheered_today
+                      ? String(t('tribe.cheeredDone'))
+                      : String(t('tribe.cheerBtn'))}
+                  </Text>
+                </TouchableOpacity>
               </View>
             );
           })
@@ -586,6 +819,158 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 12,
+  },
+  gamHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  levelShield: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  levelShieldText: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  totalXpBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.35)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  badgeIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  totalXpText: {
+    color: '#10b981',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  freezeBox: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 16,
+  },
+  freezeTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  freezeIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: 'rgba(6, 182, 212, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  freezeTitleText: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  freezeCountPill: {
+    backgroundColor: 'rgba(6, 182, 212, 0.18)',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  freezeCountText: {
+    color: '#06b6d4',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  freezeDescText: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  freezeBottomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  protectedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  protectedPillText: {
+    color: '#10b981',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  buyFreezeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  buyFreezeBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  gamBarBg: {
+    height: 9,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 16,
+  },
+  gamBarFill: {
+    height: '100%',
+    borderRadius: 10,
+  },
+  badgesSectionTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  badgesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  badgeItemCard: {
+    width: '48%',
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+  },
+  badgeTopLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  badgeItemTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  badgeItemDesc: {
+    fontSize: 11,
+    lineHeight: 15,
   },
   card: {
     borderRadius: 20,
@@ -803,6 +1188,78 @@ const styles = StyleSheet.create({
   activeBadgeText: {
     color: '#10b981',
     fontSize: 11,
+    fontWeight: '700',
+  },
+  inviteBox: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  inviteCodeText: {
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginTop: 2,
+  },
+  shareInviteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 9,
+  },
+  shareInviteBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  joinRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  joinInput: {
+    flex: 1,
+    height: 38,
+    borderWidth: 1,
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    fontSize: 13,
+  },
+  joinBtn: {
+    paddingHorizontal: 14,
+    height: 38,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  joinBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  receivedCheersRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 4,
+  },
+  receivedCheersText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  cheerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  cheerBtnText: {
+    fontSize: 12,
     fontWeight: '700',
   },
   signOutBtn: {

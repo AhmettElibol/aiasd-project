@@ -91,7 +91,15 @@
     "dashboard": "Dashboard",
     "addHabit": "Add Habit",
     "markComplete": "Mark Complete",
-    "completedBtn": "Completed ✓"
+    "completedBtn": "Completed ✓",
+    "editTitle": "Edit Habit",
+    "deleteTitle": "Delete Habit",
+    "deleteConfirm": "Are you sure you want to delete this habit and its streak history?",
+    "deleteBtn": "Delete",
+    "saveChanges": "Save Changes",
+    "reminderLabel": "Daily Reminder",
+    "reminderOff": "Off",
+    "reminderHint": "Sends a daily notification at the selected time"
   },
   "addHabit": {
     "title": "New Habit",
@@ -120,7 +128,18 @@
     "authTitle": "Sign In Required",
     "authRequired": "Please sign in to add a habit.",
     "saveError": "Habit could not be saved.",
-    "networkError": "Could not connect to server."
+    "networkError": "Could not connect to server.",
+    "wizardTitle": "AI Habit Wizard",
+    "wizardSubtitle": "Describe your goal and AI will build 3 tailored habits",
+    "goalPlaceholder": "e.g., Focus better for exams and fix my sleep schedule...",
+    "generateBtn": "Plan with AI",
+    "generatingBtn": "Planning...",
+    "suggestionsTitle": "Suggested Habits",
+    "fillFormBtn": "Fill Form",
+    "quickAddBtn": "Add Now",
+    "addedBtn": "Added",
+    "savedTitle": "Saved",
+    "minSuffix": "min"
   },
   "explore": {
     "title": "Explore",
@@ -153,7 +172,11 @@
     "weeklyChart": "Last 7 Days Activity",
     "categoryBreakdown": "Consistency by Category",
     "backToHabits": "← Back to Habits",
-    "dashboard": "Dashboard →"
+    "dashboard": "Dashboard →",
+    "heatmapTitle": "30-Day Activity Heatmap",
+    "heatmapSubtitle": "Your daily completion intensity over the last 30 days",
+    "less": "Less",
+    "more": "More"
   },
   "chat": {
     "title": "HabitTribe AI Coach",
@@ -213,5 +236,89 @@
     "ok": "OK",
     "awesome": "Awesome!",
     "error": "Error"
+  },
+  "gamification": {
+    "level": "Level",
+    "xp": "XP",
+    "nextLevel": "Next level",
+    "badgesTitle": "Badge Showcase",
+    "badgesSubtitle": "Complete habits to unlock new achievements",
+    "unlocked": "Unlocked",
+    "locked": "Locked",
+    "titles": {
+      "beginner": "Beginner",
+      "consistent": "Consistent",
+      "focused": "Focused",
+      "master": "Habit Master",
+      "legend": "Tribe Leader"
+    },
+    "badges": {
+      "first_step": {
+        "title": "First Step",
+        "desc": "Complete your first habit"
+      },
+      "streak_3": {
+        "title": "3-Day Streak",
+        "desc": "Maintain a 3-day streak"
+      },
+      "streak_7": {
+        "title": "Weekly Flame",
+        "desc": "Reach a 7-day streak"
+      },
+      "habit_builder": {
+        "title": "Routine Builder",
+        "desc": "Create at least 3 habits"
+      },
+      "xp_250": {
+        "title": "XP Hunter",
+        "desc": "Reach 250 total XP"
+      },
+      "level_3": {
+        "title": "Tribe Star",
+        "desc": "Reach Level 3"
+      }
+    },
+    "freezeTitle": "Streak Freeze Shield",
+    "freezeSubtitle": "Automatically saves your streak if you miss 1 day",
+    "buyFreezeBtn": "Buy (100 XP)",
+    "maxFreezeReached": "Maxed (3/3)",
+    "freezeProtected": "Protected yesterday",
+    "freezeBoughtTitle": "Shield Purchased",
+    "freezeBoughtMsg": "Streak freeze shield added to your inventory.",
+    "insufficientXp": "At least 100 XP required to buy a shield."
+  },
+  "focusTimer": {
+    "title": "Focus Timer",
+    "focusBtn": "Focus",
+    "start": "Start",
+    "pause": "Pause",
+    "reset": "Reset",
+    "finishNow": "Finish Early",
+    "completedTitle": "Focus Session Complete",
+    "completedMessage": "Great job! Your habit has been automatically marked as completed.",
+    "close": "Close",
+    "min": "min",
+    "activeFocusBadge": "FOCUS MODE ACTIVE",
+    "minimizeHint": "Closing this window brings the habit card to the front while counting down."
+  },
+  "tribe": {
+    "inviteCodeLabel": "Your Invite Code",
+    "shareInviteBtn": "Share",
+    "joinPlaceholder": "Friend code (e.g. HT-8A4F2C)",
+    "joinBtn": "Join",
+    "joinedSuccess": "Joined Tribe successfully!",
+    "cheerBtn": "Cheer",
+    "cheeredDone": "Cheered",
+    "cheerSentTitle": "+5 XP Cheer Sent",
+    "cheerSentMsg": "You cheered your Tribe teammate!",
+    "receivedCheers": "Cheered you today:",
+    "shareText": "Join me on HabitTribe! My invite code:"
+  },
+  "alarm": {
+    "stopBtn": "Stop Alarm",
+    "testBtn": "Test Alarm",
+    "testTitle": "HabitTribe Alarm Test",
+    "testBody": "Tablet alarm sound and high-priority notification are active!",
+    "customTimePlaceholder": "Custom time (e.g. 14:45)"
   }
 }

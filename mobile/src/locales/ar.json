@@ -91,7 +91,15 @@
     "dashboard": "لوحة التحكم",
     "addHabit": "إضافة عادة",
     "markComplete": "تحديد كمكتمل",
-    "completedBtn": "مكتمل ✓"
+    "completedBtn": "مكتمل ✓",
+    "editTitle": "تعديل العادة",
+    "deleteTitle": "حذف العادة",
+    "deleteConfirm": "هل أنت متأكد من حذف هذه العادة؟",
+    "deleteBtn": "حذف",
+    "saveChanges": "حفظ التغييرات",
+    "reminderLabel": "تذكير يومي",
+    "reminderOff": "مغلق",
+    "reminderHint": "يرسل إشعاراً يومياً في الوقت المحدد"
   },
   "addHabit": {
     "title": "عادة جديدة",
@@ -120,7 +128,18 @@
     "authTitle": "تسجيل الدخول مطلوب",
     "authRequired": "يرجى تسجيل الدخول لإضافة عادة.",
     "saveError": "تعذر حفظ العادة.",
-    "networkError": "تعذر الاتصال بالخادم."
+    "networkError": "تعذر الاتصال بالخادم.",
+    "wizardTitle": "مساعد العادات الذكي",
+    "wizardSubtitle": "اكتب هدفك وسيقترح الذكاء الاصطناعي 3 عادات",
+    "goalPlaceholder": "مثال: أريد التركيز في الدراسة وتنظيم نومي...",
+    "generateBtn": "خطط بالذكاء الاصطناعي",
+    "generatingBtn": "جاري التخطيط...",
+    "suggestionsTitle": "العادات المقترحة",
+    "fillFormBtn": "تعبئة النموذج",
+    "quickAddBtn": "إضافة مباشرة",
+    "addedBtn": "تمت الإضافة",
+    "savedTitle": "تم الحفظ",
+    "minSuffix": "د"
   },
   "explore": {
     "title": "استكشف",
@@ -153,7 +172,11 @@
     "weeklyChart": "نشاط آخر 7 أيام",
     "categoryBreakdown": "الالتزام حسب الفئة",
     "backToHabits": "← العودة للعادات",
-    "dashboard": "لوحة التحكم →"
+    "dashboard": "لوحة التحكم →",
+    "heatmapTitle": "خريطة النشاط لـ 30 يوماً",
+    "heatmapSubtitle": "كثافة الإنجاز اليومي خلال آخر 30 يوماً",
+    "less": "أقل",
+    "more": "أكثر"
   },
   "chat": {
     "title": "مدرب HabitTribe الذكي",
@@ -213,5 +236,89 @@
     "ok": "حسنًا",
     "awesome": "رائع!",
     "error": "خطأ"
+  },
+  "gamification": {
+    "level": "???????",
+    "xp": "XP",
+    "nextLevel": "??????? ??????",
+    "badgesTitle": "????? ???????",
+    "badgesSubtitle": "???? ?????? ???? ????? ?????",
+    "unlocked": "?????",
+    "locked": "????",
+    "titles": {
+      "beginner": "?????",
+      "consistent": "?????",
+      "focused": "?????",
+      "master": "???? ???????",
+      "legend": "???? ????????"
+    },
+    "badges": {
+      "first_step": {
+        "title": "?????? ??????",
+        "desc": "???? ????? ??????"
+      },
+      "streak_3": {
+        "title": "????? 3 ????",
+        "desc": "???? ??? ????? 3 ????"
+      },
+      "streak_7": {
+        "title": "???? ???????",
+        "desc": "??? ????? 7 ???? ???????"
+      },
+      "habit_builder": {
+        "title": "???? ???????",
+        "desc": "???? 3 ????? ??? ?????"
+      },
+      "xp_250": {
+        "title": "???? ??????",
+        "desc": "???? 250 ???? XP"
+      },
+      "level_3": {
+        "title": "??? ????????",
+        "desc": "?? ??? ??????? 3"
+      }
+    },
+    "freezeTitle": "درع حماية السلسلة",
+    "freezeSubtitle": "يحمي سلسلتك تلقائياً عند تفويت يوم واحد",
+    "buyFreezeBtn": "شراء (100 XP)",
+    "maxFreezeReached": "مكتمل (3/3)",
+    "freezeProtected": "محمي بالأمس",
+    "freezeBoughtTitle": "تم شراء الدرع",
+    "freezeBoughtMsg": "تمت إضافة درع حماية السلسلة.",
+    "insufficientXp": "يلزم 100 XP على الأقل."
+  },
+  "focusTimer": {
+    "title": "مؤقت التركيز",
+    "focusBtn": "تركيز",
+    "start": "ابدأ",
+    "pause": "إيقاف مؤقت",
+    "reset": "إعادة ضبط",
+    "finishNow": "إنهاء مبكر",
+    "completedTitle": "اكتملت جلسة التركيز",
+    "completedMessage": "عمل رائع! تم تسجيل عادتك كمكتملة تلقائياً.",
+    "close": "إغلاق",
+    "min": "د",
+    "activeFocusBadge": "وضع التركيز نشط",
+    "minimizeHint": "عند إغلاق النافذة تبرز البطاقة في المقدمة وتواصل العد."
+  },
+  "tribe": {
+    "inviteCodeLabel": "رمز الدعوة الخاص بك",
+    "shareInviteBtn": "مشاركة",
+    "joinPlaceholder": "رمز الصديق (HT-8A4F2C)",
+    "joinBtn": "انضمام",
+    "joinedSuccess": "تم الانضمام بنجاح!",
+    "cheerBtn": "تشجيع",
+    "cheeredDone": "تم التشجيع",
+    "cheerSentTitle": "+5 XP تم إرسال التشجيع",
+    "cheerSentMsg": "لقد شجعت صديقك في القبيلة!",
+    "receivedCheers": "شجعك اليوم:",
+    "shareText": "انضم إليّ في HabitTribe! رمز الدعوة:"
+  },
+  "alarm": {
+    "stopBtn": "إيقاف المنبه",
+    "testBtn": "تجربة المنبه",
+    "testTitle": "اختبار منبه HabitTribe",
+    "testBody": "صوت المنبه والإشعارات نشطة على الجهاز!",
+    "customTimePlaceholder": "وقت مخصص (14:45)"
   }
 }

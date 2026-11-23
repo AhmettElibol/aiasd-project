@@ -62,6 +62,8 @@ import { Stack, useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
+import { FocusProvider } from '../context/FocusContext';
+import { FocusTimerModal } from '../components/FocusTimerModal';
 import { getAuthToken } from '@/constants/auth';
 import '../i18n';
 
@@ -151,7 +153,8 @@ function AppNavigator() {
       });
     }, 1600);
 
-    return () => clearTimeout(timer);
+    const hardFallback = setTimeout(() => setSplashVisible(false), 2100);
+    return () => { clearTimeout(timer); clearTimeout(hardFallback); };
   }, [fadeAnim, scaleAnim]);
 
   // Oturum kontrolü: Token yoksa korumalı sayfalardan giriş ekranına at
@@ -188,6 +191,7 @@ function AppNavigator() {
 
       <BottomTabBar />
       <HabitAlertHost />
+      <FocusTimerModal />
 
       {splashVisible ? (
         <Animated.View
@@ -247,7 +251,9 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <AppNavigator />
+      <FocusProvider>
+        <AppNavigator />
+      </FocusProvider>
     </ThemeProvider>
   );
 }

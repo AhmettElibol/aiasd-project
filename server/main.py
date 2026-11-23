@@ -148,6 +148,7 @@ def _format_user_row(row: sqlite3.Row) -> dict:
         "name": full_name,
         "email": email,
         "avatar_url": row["avatar_url"] if "avatar_url" in row.keys() else None,
+        "xp": int(row["xp"]) if "xp" in row.keys() and row["xp"] is not None else 0,
     }
 
 
@@ -177,6 +178,11 @@ def init_db() -> None:
             ("username", "TEXT NOT NULL DEFAULT ''"),
             ("full_name", "TEXT NOT NULL DEFAULT ''"),
             ("avatar_url", "TEXT"),
+            ("xp", "INTEGER NOT NULL DEFAULT 0"),
+            ("spent_xp", "INTEGER NOT NULL DEFAULT 0"),
+            ("streak_freezes", "INTEGER NOT NULL DEFAULT 1"),
+            ("last_freeze_date", "TEXT"),
+            ("tribe_code", "TEXT NOT NULL DEFAULT ''"),
         ]
         for col_name, col_def in user_migrations:
             if col_name not in user_cols:
@@ -222,6 +228,28 @@ def init_db() -> None:
                 habit_id INTEGER NOT NULL,
                 checkin_date TEXT NOT NULL,
                 UNIQUE(user_email, habit_id, checkin_date)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS tribe_memberships (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                peer_email TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(user_email, peer_email)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS tribe_cheers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_email TEXT NOT NULL,
+                receiver_email TEXT NOT NULL,
+                cheer_date TEXT NOT NULL,
+                UNIQUE(sender_email, receiver_email, cheer_date)
             )
             """
         )
@@ -636,13 +664,15 @@ def health_check():
 def list_habits(user: str = Depends(optional_user)):
     today = date.today().isoformat()
     with get_db() as conn:
+        _apply_streak_protection(conn, user)
         rows = conn.execute(
             """
-            SELECT id, title, description, category, frequency, duration,
-                   streak, total_completed, last_checkin_date
-            FROM habits
-            WHERE user_email = ?
-            ORDER BY id DESC
+            SELECT h.id, h.title, h.description, h.category, h.frequency, h.duration,
+                   h.streak, h.total_completed, h.last_checkin_date,
+                   (SELECT remind_time FROM reminders r WHERE r.habit_id = h.id AND r.user_email = h.user_email LIMIT 1) AS remind_time
+            FROM habits h
+            WHERE h.user_email = ?
+            ORDER BY h.id DESC
             """,
             (user,),
         ).fetchall()
@@ -661,6 +691,7 @@ def list_habits(user: str = Depends(optional_user)):
                 "duration": r["duration"] or 15,
                 "streak": r["streak"],
                 "total_completed": r["total_completed"],
+                "remind_time": r["remind_time"] or "",
                 "completed": is_done_today,
                 "completed_today": is_done_today,
             }
@@ -693,6 +724,12 @@ def create_habit(data: dict | None = None, user: str = Depends(optional_user)):
             (user, title, description, category, frequency, duration, explore_id),
         )
         habit_id = cur.lastrowid
+        remind_time = str(data.get("remind_time", "")).strip()
+        if remind_time:
+            conn.execute(
+                "INSERT INTO reminders (user_email, habit_id, remind_time) VALUES (?, ?, ?)",
+                (user, habit_id, remind_time),
+            )
 
     return {
         "id": habit_id,
@@ -701,9 +738,419 @@ def create_habit(data: dict | None = None, user: str = Depends(optional_user)):
         "category": category,
         "frequency": frequency,
         "duration": duration,
+        "remind_time": remind_time,
         "streak": 0,
         "completed": False,
     }
+
+
+@app.put("/habits/{habit_id}")
+def update_habit(habit_id: int, data: dict | None = None, user: str = Depends(optional_user)):
+    if not data:
+        raise HTTPException(status_code=422, detail="payload required")
+
+    with get_db() as conn:
+        existing = conn.execute(
+            "SELECT id, title, description, category, frequency, duration FROM habits WHERE id = ? AND user_email = ?",
+            (habit_id, user),
+        ).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="Habit not found")
+
+        title = str(data.get("title", existing["title"])).strip() or existing["title"]
+        description = str(data.get("description", existing["description"])).strip()
+        category = str(data.get("category", existing["category"])).strip() or "General"
+        frequency = str(data.get("frequency", existing["frequency"])).strip() or "Daily"
+        try:
+            duration = int(data.get("duration", existing["duration"]))
+        except (TypeError, ValueError):
+            duration = int(existing["duration"] or 15)
+
+        conn.execute(
+            """
+            UPDATE habits
+            SET title = ?, description = ?, category = ?, frequency = ?, duration = ?
+            WHERE id = ? AND user_email = ?
+            """,
+            (title, description, category, frequency, duration, habit_id, user),
+        )
+
+        remind_time = str(data.get("remind_time", "")).strip()
+        conn.execute(
+            "DELETE FROM reminders WHERE habit_id = ? AND user_email = ?",
+            (habit_id, user),
+        )
+        if remind_time:
+            conn.execute(
+                "INSERT INTO reminders (user_email, habit_id, remind_time) VALUES (?, ?, ?)",
+                (user, habit_id, remind_time),
+            )
+
+    return {
+        "id": habit_id,
+        "title": title,
+        "description": description,
+        "category": category,
+        "frequency": frequency,
+        "duration": duration,
+        "remind_time": remind_time,
+    }
+
+
+@app.delete("/habits/{habit_id}")
+def delete_habit(habit_id: int, user: str = Depends(optional_user)):
+    with get_db() as conn:
+        cur = conn.execute(
+            "DELETE FROM habits WHERE id = ? AND user_email = ?",
+            (habit_id, user),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Habit not found")
+        conn.execute(
+            "DELETE FROM habit_logs WHERE habit_id = ? AND user_email = ?",
+            (habit_id, user),
+        )
+        conn.execute(
+            "DELETE FROM reminders WHERE habit_id = ? AND user_email = ?",
+            (habit_id, user),
+        )
+    return {"status": "deleted", "id": habit_id}
+
+
+def _apply_streak_protection(conn: sqlite3.Connection, user_email: str) -> bool:
+    from datetime import timedelta
+
+    today_dt = date.today()
+    yesterday_str = (today_dt - timedelta(days=1)).isoformat()
+    two_days_ago_str = (today_dt - timedelta(days=2)).isoformat()
+    today_str = today_dt.isoformat()
+
+    user_row = conn.execute(
+        "SELECT streak_freezes, last_freeze_date FROM users WHERE email = ?",
+        (user_email,),
+    ).fetchone()
+
+    freezes = int(user_row["streak_freezes"] or 0) if user_row and "streak_freezes" in user_row.keys() else 0
+    last_freeze = user_row["last_freeze_date"] if user_row and "last_freeze_date" in user_row.keys() else None
+
+    habits = conn.execute(
+        "SELECT id, streak, last_checkin_date FROM habits WHERE user_email = ?",
+        (user_email,),
+    ).fetchall()
+
+    for h in habits:
+        streak = int(h["streak"] or 0)
+        last_ci = h["last_checkin_date"]
+        if streak <= 0 or not last_ci:
+            continue
+        if last_ci in {today_str, yesterday_str}:
+            continue
+        if last_ci == two_days_ago_str:
+            if last_freeze == yesterday_str:
+                continue
+            if freezes > 0:
+                freezes -= 1
+                last_freeze = yesterday_str
+                conn.execute(
+                    "UPDATE users SET streak_freezes = ?, last_freeze_date = ? WHERE email = ?",
+                    (freezes, last_freeze, user_email),
+                )
+                continue
+        conn.execute("UPDATE habits SET streak = 0 WHERE id = ?", (h["id"],))
+
+    return last_freeze == yesterday_str
+
+
+def _calculate_level_info(total_xp: int) -> dict:
+    level = 1
+    while True:
+        needed = level * 100
+        if total_xp < needed:
+            break
+        total_xp -= needed
+        level += 1
+
+    title_keys = {
+        1: "beginner",
+        2: "consistent",
+        3: "focused",
+        4: "master",
+    }
+    title_key = title_keys.get(level, "legend")
+    progress_percent = min(100, round((total_xp / needed) * 100)) if needed > 0 else 0
+    return {
+        "level": level,
+        "title_key": title_key,
+        "current_level_xp": total_xp,
+        "next_level_xp": needed,
+        "progress_percent": progress_percent,
+    }
+
+
+def _build_gamification_summary(conn: sqlite3.Connection, user_email: str) -> dict:
+    freeze_active_yesterday = _apply_streak_protection(conn, user_email)
+    user_row = conn.execute(
+        "SELECT id, xp, spent_xp, streak_freezes FROM users WHERE email = ?", (user_email,)
+    ).fetchone()
+    stored_xp = int(user_row["xp"] or 0) if user_row and "xp" in user_row.keys() else 0
+    spent_xp = int(user_row["spent_xp"] or 0) if user_row and "spent_xp" in user_row.keys() else 0
+    streak_freezes = int(user_row["streak_freezes"] or 0) if user_row and "streak_freezes" in user_row.keys() else 0
+
+    habits = conn.execute(
+        "SELECT streak, total_completed FROM habits WHERE user_email = ?",
+        (user_email,),
+    ).fetchall()
+    habit_count = len(habits)
+    max_streak = max((int(h["streak"] or 0) for h in habits), default=0)
+    total_completed = sum(int(h["total_completed"] or 0) for h in habits)
+
+    log_row = conn.execute(
+        "SELECT COUNT(*) AS cnt FROM habit_logs WHERE user_email = ?",
+        (user_email,),
+    ).fetchone()
+    log_count = int(log_row["cnt"] or 0) if log_row else 0
+    effective_completions = max(total_completed, log_count)
+
+    # Mevcut kullanicinin onceki tamamlamalarindan gelen taban XP senkronizasyonu
+    baseline_xp = effective_completions * 25 + max_streak * 5
+    earned_xp = max(stored_xp, baseline_xp)
+    if user_row and earned_xp > stored_xp:
+        conn.execute("UPDATE users SET xp = ? WHERE email = ?", (earned_xp, user_email))
+    total_xp = max(0, earned_xp - spent_xp)
+
+    lvl = _calculate_level_info(total_xp)
+
+    badges = [
+        {
+            "id": "first_step",
+            "icon": "??",
+            "unlocked": effective_completions >= 1,
+            "current": min(effective_completions, 1),
+            "target": 1,
+        },
+        {
+            "id": "streak_3",
+            "icon": "??",
+            "unlocked": max_streak >= 3,
+            "current": min(max_streak, 3),
+            "target": 3,
+        },
+        {
+            "id": "streak_7",
+            "icon": "?",
+            "unlocked": max_streak >= 7,
+            "current": min(max_streak, 7),
+            "target": 7,
+        },
+        {
+            "id": "habit_builder",
+            "icon": "??",
+            "unlocked": habit_count >= 3,
+            "current": min(habit_count, 3),
+            "target": 3,
+        },
+        {
+            "id": "xp_250",
+            "icon": "??",
+            "unlocked": total_xp >= 250,
+            "current": min(total_xp, 250),
+            "target": 250,
+        },
+        {
+            "id": "level_3",
+            "icon": "??",
+            "unlocked": lvl["level"] >= 3,
+            "current": min(lvl["level"], 3),
+            "target": 3,
+        },
+    ]
+
+    return {
+        "total_xp": total_xp,
+        "level": lvl["level"],
+        "title_key": lvl["title_key"],
+        "current_level_xp": lvl["current_level_xp"],
+        "next_level_xp": lvl["next_level_xp"],
+        "progress_percent": lvl["progress_percent"],
+        "total_completed": effective_completions,
+        "max_streak": max_streak,
+        "streak_freezes": streak_freezes,
+        "max_freezes": 3,
+        "freeze_cost": 100,
+        "freeze_active_yesterday": freeze_active_yesterday,
+        "badges": badges,
+    }
+
+
+@app.post("/gamification/buy-freeze")
+def buy_streak_freeze(user: str = Depends(optional_user)):
+    freeze_cost = 100
+    max_freezes = 3
+    with get_db() as conn:
+        summary = _build_gamification_summary(conn, user)
+        if summary["streak_freezes"] >= max_freezes:
+            raise HTTPException(
+                status_code=400,
+                detail="Maksimum 3 seri koruma kalkanına sahip olabilirsin.",
+            )
+        if summary["total_xp"] < freeze_cost:
+            raise HTTPException(
+                status_code=400,
+                detail="Kalkan almak için en az 100 XP gerekli.",
+            )
+        conn.execute(
+            """
+            UPDATE users
+            SET spent_xp = COALESCE(spent_xp, 0) + ?,
+                streak_freezes = COALESCE(streak_freezes, 0) + 1
+            WHERE email = ?
+            """,
+            (freeze_cost, user),
+        )
+        updated = _build_gamification_summary(conn, user)
+    return {"status": "purchased", "gamification": updated}
+
+
+class HabitSuggestRequest(BaseModel):
+    goal: str
+    language: str = "tr"
+
+
+def _fallback_habit_suggestions(goal: str, lang: str) -> list[dict]:
+    short_goal = goal.strip()[:45]
+    presets = {
+        "tr": [
+            {
+                "title": f"{short_goal} - Odak Blok",
+                "description": "Dikkat dağıtıcıları kapatıp kesintisiz çalışma seansı uygula.",
+                "category": "Study",
+                "frequency": "Daily",
+                "duration": 30,
+            },
+            {
+                "title": "Günlük Planlama ve Özet",
+                "description": "Günün en önemli 3 hedefini belirle ve akşam kontrol et.",
+                "category": "Personal Growth",
+                "frequency": "Daily",
+                "duration": 15,
+            },
+            {
+                "title": "Zihin ve Beden Yenileme",
+                "description": "Kısa yürüyüş veya nefes egzersizi ile enerjini dengele.",
+                "category": "Wellness",
+                "frequency": "Daily",
+                "duration": 20,
+            },
+        ],
+        "en": [
+            {
+                "title": f"{short_goal} - Focus Block",
+                "description": "Eliminate distractions and complete a dedicated deep-focus session.",
+                "category": "Study",
+                "frequency": "Daily",
+                "duration": 30,
+            },
+            {
+                "title": "Daily Priority Review",
+                "description": "Define your top 3 priorities in the morning and review before sleep.",
+                "category": "Personal Growth",
+                "frequency": "Daily",
+                "duration": 15,
+            },
+            {
+                "title": "Mind & Body Reset",
+                "description": "Take a brisk walk or practice mindful breathing to recharge.",
+                "category": "Wellness",
+                "frequency": "Daily",
+                "duration": 20,
+            },
+        ],
+    }
+    return presets.get(lang, presets["en"])
+
+
+@app.post("/ai/suggest-habits")
+def suggest_habits_with_ai(
+    body: HabitSuggestRequest,
+    user: str = Depends(optional_user),
+):
+    goal = (body.goal or "").strip()
+    if len(goal) < 3:
+        raise HTTPException(status_code=400, detail="Hedef en az 3 karakter olmalıdır.")
+
+    lang = body.language if body.language in {"tr", "en", "de", "ar", "fr"} else "tr"
+    lang_names = {
+        "tr": "Turkish",
+        "en": "English",
+        "de": "German",
+        "ar": "Arabic",
+        "fr": "French",
+    }
+
+    api_key = (os.getenv("LLM_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        return {"suggestions": _fallback_habit_suggestions(goal, lang), "source": "fallback"}
+
+    prompt = (
+        f"You are HabitTribe AI Coach. The user wants to build habits for this goal: '{goal}'.\n"
+        f"Generate exactly 3 actionable, realistic daily/weekly habits written in {lang_names[lang]}.\n"
+        "Respond ONLY with a valid JSON array of 3 objects (no markdown fences, no extra text).\n"
+        "Each object MUST have these exact keys:\n"
+        '- "title": short habit title (max 45 chars)\n'
+        '- "description": concise actionable tip (max 110 chars)\n'
+        '- "category": MUST be one of ["Study", "Reading", "Fitness", "Wellness", "Personal Growth", "Other"]\n'
+        '- "frequency": MUST be one of ["Daily", "Weekdays", "Weekly"]\n'
+        '- "duration": integer minutes between 5 and 120'
+    )
+
+    valid_categories = {"Study", "Reading", "Fitness", "Wellness", "Personal Growth", "Other"}
+    valid_frequencies = {"Daily", "Weekdays", "Weekly"}
+
+    try:
+        raw_reply = _call_gemini(api_key, prompt).strip()
+        if raw_reply.startswith("```"):
+            lines = [ln for ln in raw_reply.splitlines() if not ln.strip().startswith("```")]
+            raw_reply = "\n".join(lines).strip()
+        start_idx = raw_reply.find("[")
+        end_idx = raw_reply.rfind("]")
+        if start_idx != -1 and end_idx != -1:
+            raw_reply = raw_reply[start_idx : end_idx + 1]
+
+        parsed = json.loads(raw_reply)
+        if not isinstance(parsed, list) or len(parsed) == 0:
+            raise ValueError("Invalid JSON list")
+
+        cleaned = []
+        for item in parsed[:3]:
+            cat = item.get("category", "Personal Growth")
+            if cat not in valid_categories:
+                cat = "Personal Growth"
+            freq = item.get("frequency", "Daily")
+            if freq not in valid_frequencies:
+                freq = "Daily"
+            try:
+                dur = max(5, min(180, int(item.get("duration", 20))))
+            except Exception:
+                dur = 20
+
+            cleaned.append(
+                {
+                    "title": str(item.get("title", "")).strip()[:60] or goal[:40],
+                    "description": str(item.get("description", "")).strip()[:180],
+                    "category": cat,
+                    "frequency": freq,
+                    "duration": dur,
+                }
+            )
+        return {"suggestions": cleaned, "source": "gemini"}
+    except Exception:
+        return {"suggestions": _fallback_habit_suggestions(goal, lang), "source": "fallback"}
+
+
+@app.get("/gamification")
+def get_gamification(user: str = Depends(optional_user)):
+    with get_db() as conn:
+        return _build_gamification_summary(conn, user)
 
 
 @app.post("/habits/{habit_id}/check-in")
@@ -713,6 +1160,7 @@ def check_in(habit_id: int, user: str = Depends(optional_user)):
 
     today = date.today().isoformat()
     with get_db() as conn:
+        _apply_streak_protection(conn, user)
         row = conn.execute(
             """
             SELECT id, streak, total_completed, last_checkin_date
@@ -748,8 +1196,19 @@ def check_in(habit_id: int, user: str = Depends(optional_user)):
             """,
             (user, habit_id, today),
         )
+        xp_gained = 25 + min(new_streak * 5, 50)
+        conn.execute(
+            "UPDATE users SET xp = COALESCE(xp, 0) + ? WHERE email = ?",
+            (xp_gained, user),
+        )
+        gam_data = _build_gamification_summary(conn, user)
 
-    return {"status": "completed", "streak": new_streak}
+    return {
+        "status": "completed",
+        "streak": new_streak,
+        "xp_gained": xp_gained,
+        "gamification": gam_data,
+    }
 
 
 @app.get("/explore")
@@ -786,24 +1245,135 @@ def get_explore(lang: str = "en"):
     return {"items": items}
 
 
+def _ensure_user_tribe_code(conn: sqlite3.Connection, user_email: str) -> str:
+    import hashlib
+    row = conn.execute(
+        "SELECT id, tribe_code FROM users WHERE email = ?",
+        (user_email,),
+    ).fetchone()
+    if row and "tribe_code" in row.keys() and (row["tribe_code"] or "").strip():
+        return str(row["tribe_code"]).strip()
+    digest = hashlib.sha256(user_email.encode("utf-8")).hexdigest()[:6].upper()
+    code = f"HT-{digest}"
+    if row:
+        conn.execute("UPDATE users SET tribe_code = ? WHERE email = ?", (code, user_email))
+    return code
+
+
+@app.get("/tribe/invite")
+def get_tribe_invite_info(user: str = Depends(optional_user)):
+    today = date.today().isoformat()
+    with get_db() as conn:
+        code = _ensure_user_tribe_code(conn, user)
+        cheers = conn.execute(
+            """
+            SELECT tc.sender_email, u.username, u.full_name
+            FROM tribe_cheers tc
+            LEFT JOIN users u ON u.email = tc.sender_email
+            WHERE tc.receiver_email = ? AND tc.cheer_date = ?
+            """,
+            (user, today),
+        ).fetchall()
+    senders = [
+        (c["username"] or c["full_name"] or c["sender_email"].split("@")[0])
+        for c in cheers
+    ]
+    return {
+        "invite_code": code,
+        "received_cheers_today": senders,
+    }
+
+
+@app.post("/tribe/join")
+def join_tribe_by_code(data: dict | None = None, user: str = Depends(optional_user)):
+    code = str((data or {}).get("invite_code", "")).strip().upper()
+    if not code:
+        raise HTTPException(status_code=422, detail="Invite code required")
+
+    with get_db() as conn:
+        my_code = _ensure_user_tribe_code(conn, user)
+        if code == my_code:
+            raise HTTPException(status_code=400, detail="Cannot join your own invite code")
+
+        # Eksik kodlu kullanicilarin kodlarini da olustur
+        all_users = conn.execute("SELECT email FROM users").fetchall()
+        for u in all_users:
+            _ensure_user_tribe_code(conn, u["email"])
+
+        target = conn.execute(
+            "SELECT email, username, full_name FROM users WHERE UPPER(tribe_code) = ?",
+            (code,),
+        ).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="Invalid invite code")
+
+        peer_email = target["email"]
+        now_iso = datetime.utcnow().isoformat()
+        conn.execute(
+            "INSERT OR IGNORE INTO tribe_memberships (user_email, peer_email, created_at) VALUES (?, ?, ?)",
+            (user, peer_email, now_iso),
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO tribe_memberships (user_email, peer_email, created_at) VALUES (?, ?, ?)",
+            (peer_email, user, now_iso),
+        )
+        peer_name = target["username"] or target["full_name"] or peer_email.split("@")[0]
+
+    return {"status": "joined", "peer_name": peer_name}
+
+
+@app.post("/tribe/cheer")
+def cheer_tribe_member(data: dict | None = None, user: str = Depends(optional_user)):
+    target_email = str((data or {}).get("target_email", "")).strip()
+    if not target_email or target_email == user:
+        raise HTTPException(status_code=422, detail="Valid target_email required")
+
+    today = date.today().isoformat()
+    with get_db() as conn:
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO tribe_cheers (sender_email, receiver_email, cheer_date) VALUES (?, ?, ?)",
+            (user, target_email, today),
+        )
+        xp_gained = 0
+        if cur.rowcount > 0:
+            xp_gained = 5
+            conn.execute(
+                "UPDATE users SET xp = COALESCE(xp, 0) + 5 WHERE email = ?",
+                (user,),
+            )
+        gam = _build_gamification_summary(conn, user)
+
+    return {"status": "cheered", "xp_gained": xp_gained, "gamification": gam}
+
+
 @app.get("/tribe")
 @app.get("/tribe/members")
 def get_tribe(user: str = Depends(optional_user)):
     today = date.today().isoformat()
     with get_db() as conn:
+        _ensure_user_tribe_code(conn, user)
         rows = conn.execute(
             """
             SELECT u.id AS user_id, u.name AS user_name, u.username AS username,
                    u.full_name AS full_name, u.email AS user_email, u.avatar_url AS avatar_url,
                    COUNT(h.id) AS total,
-                   SUM(CASE WHEN h.last_checkin_date = ? THEN 1 ELSE 0 END) AS done_today
+                   SUM(CASE WHEN h.last_checkin_date = ? THEN 1 ELSE 0 END) AS done_today,
+                   EXISTS(
+                       SELECT 1 FROM tribe_memberships tm
+                       WHERE tm.user_email = ? AND tm.peer_email = u.email
+                   ) AS is_friend,
+                   EXISTS(
+                       SELECT 1 FROM tribe_cheers tc
+                       WHERE tc.sender_email = ? AND tc.receiver_email = u.email AND tc.cheer_date = ?
+                   ) AS cheered_today
             FROM users u
             LEFT JOIN habits h ON h.user_email = u.email
             WHERE u.email != ?
             GROUP BY u.email
-            LIMIT 10
+            ORDER BY is_friend DESC, done_today DESC
+            LIMIT 12
             """,
-            (today, user),
+            (today, user, user, today, user),
         ).fetchall()
 
     members = []
@@ -826,6 +1396,8 @@ def get_tribe(user: str = Depends(optional_user)):
                 "total": total,
                 "status": f"{done}/{total}",
                 "is_active": total > 0 and done == total,
+                "is_friend": bool(r["is_friend"]),
+                "cheered_today": bool(r["cheered_today"]),
                 "role": "Peer Reviewer",
                 "approved": True,
             }
@@ -856,7 +1428,7 @@ def get_stats(user: str = Depends(optional_user)):
             WHERE user_email = ? AND checkin_date >= ?
             GROUP BY checkin_date
             """,
-            (user, (today - timedelta(days=6)).isoformat()),
+            (user, (today - timedelta(days=29)).isoformat()),
         ).fetchall()
 
     total_habits = len(habits)
@@ -891,7 +1463,24 @@ def get_stats(user: str = Depends(optional_user)):
         for cat, vals in cat_stats.items()
     ]
 
+    heatmap = []
+    for offset in range(29, -1, -1):
+        d_iso = (today - timedelta(days=offset)).isoformat()
+        cnt = log_map.get(d_iso, completed_today if d_iso == today_iso else 0)
+        if cnt <= 0:
+            lvl = 0
+        elif cnt == 1:
+            lvl = 1
+        elif cnt == 2:
+            lvl = 2
+        elif cnt == 3:
+            lvl = 3
+        else:
+            lvl = 4
+        heatmap.append({"date": d_iso, "count": cnt, "level": lvl})
+
     return {
+        "heatmap": heatmap,
         "total_completed": total_completed_all,
         "current_streak": max_streak,
         "weekly_completed": completed_today,

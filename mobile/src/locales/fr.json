@@ -91,7 +91,15 @@
     "dashboard": "Tableau de bord",
     "addHabit": "Ajouter une habitude",
     "markComplete": "Marquer comme terminé",
-    "completedBtn": "Terminé ✓"
+    "completedBtn": "Terminé ✓",
+    "editTitle": "Modifier l'habitude",
+    "deleteTitle": "Supprimer l'habitude",
+    "deleteConfirm": "Voulez-vous vraiment supprimer cette habitude et sa série ?",
+    "deleteBtn": "Supprimer",
+    "saveChanges": "Enregistrer",
+    "reminderLabel": "Rappel quotidien",
+    "reminderOff": "Désactivé",
+    "reminderHint": "Envoie une notification chaque jour à l'heure choisie"
   },
   "addHabit": {
     "title": "Nouvelle habitude",
@@ -120,7 +128,18 @@
     "authTitle": "Connexion requise",
     "authRequired": "Veuillez vous connecter pour ajouter une habitude.",
     "saveError": "Impossible d'enregistrer l'habitude.",
-    "networkError": "Impossible de se connecter au serveur."
+    "networkError": "Impossible de se connecter au serveur.",
+    "wizardTitle": "Assistant d'habitudes IA",
+    "wizardSubtitle": "Décrivez votre objectif et l'IA créera 3 habitudes sur mesure",
+    "goalPlaceholder": "Ex : Mieux me concentrer pour mes examens et améliorer mon sommeil...",
+    "generateBtn": "Planifier avec l'IA",
+    "generatingBtn": "Planification...",
+    "suggestionsTitle": "Habitudes suggérées",
+    "fillFormBtn": "Remplir",
+    "quickAddBtn": "Ajouter",
+    "addedBtn": "Ajouté",
+    "savedTitle": "Enregistré",
+    "minSuffix": "min"
   },
   "explore": {
     "title": "Explorer",
@@ -153,7 +172,11 @@
     "weeklyChart": "Activité des 7 derniers jours",
     "categoryBreakdown": "Régularité par catégorie",
     "backToHabits": "← Retour aux habitudes",
-    "dashboard": "Tableau de bord →"
+    "dashboard": "Tableau de bord →",
+    "heatmapTitle": "Carte d'activité sur 30 jours",
+    "heatmapSubtitle": "Intensité quotidienne au cours des 30 derniers jours",
+    "less": "Moins",
+    "more": "Plus"
   },
   "chat": {
     "title": "Coach IA HabitTribe",
@@ -213,5 +236,89 @@
     "ok": "OK",
     "awesome": "Génial !",
     "error": "Erreur"
+  },
+  "gamification": {
+    "level": "Niveau",
+    "xp": "XP",
+    "nextLevel": "Niveau suivant",
+    "badgesTitle": "Vitrine des badges",
+    "badgesSubtitle": "Compl?tez vos habitudes pour d?bloquer des badges",
+    "unlocked": "D?bloqu?",
+    "locked": "Verrouill?",
+    "titles": {
+      "beginner": "D?butant",
+      "consistent": "R?gulier",
+      "focused": "Concentr?",
+      "master": "Ma?tre des habitudes",
+      "legend": "Leader Tribe"
+    },
+    "badges": {
+      "first_step": {
+        "title": "Premier pas",
+        "desc": "Compl?tez votre premi?re habitude"
+      },
+      "streak_3": {
+        "title": "S?rie de 3 jours",
+        "desc": "Maintenez une s?rie de 3 jours"
+      },
+      "streak_7": {
+        "title": "Flamme hebdo",
+        "desc": "Atteignez une s?rie de 7 jours"
+      },
+      "habit_builder": {
+        "title": "B?tisseur",
+        "desc": "Cr?ez au moins 3 habitudes"
+      },
+      "xp_250": {
+        "title": "Chasseur d'XP",
+        "desc": "Atteignez 250 XP au total"
+      },
+      "level_3": {
+        "title": "?toile Tribe",
+        "desc": "Atteignez le niveau 3"
+      }
+    },
+    "freezeTitle": "Bouclier de série",
+    "freezeSubtitle": "Protège automatiquement votre série en cas d'oubli d'un jour",
+    "buyFreezeBtn": "Acheter (100 XP)",
+    "maxFreezeReached": "Max (3/3)",
+    "freezeProtected": "Protégé hier",
+    "freezeBoughtTitle": "Bouclier acheté",
+    "freezeBoughtMsg": "Bouclier de série ajouté à votre inventaire.",
+    "insufficientXp": "Au moins 100 XP requis."
+  },
+  "focusTimer": {
+    "title": "Minuteur Focus",
+    "focusBtn": "Focus",
+    "start": "Démarrer",
+    "pause": "Pause",
+    "reset": "Réinitialiser",
+    "finishNow": "Terminer",
+    "completedTitle": "Session Focus terminée",
+    "completedMessage": "Bravo ! Votre habitude a été automatiquement validée.",
+    "close": "Fermer",
+    "min": "min",
+    "activeFocusBadge": "MODE FOCUS ACTIF",
+    "minimizeHint": "Fermer la fenêtre met la carte en avant et poursuit le décompte."
+  },
+  "tribe": {
+    "inviteCodeLabel": "Votre code d'invitation",
+    "shareInviteBtn": "Partager",
+    "joinPlaceholder": "Code ami (ex: HT-8A4F2C)",
+    "joinBtn": "Rejoindre",
+    "joinedSuccess": "Tribe rejointe avec succès !",
+    "cheerBtn": "Encourager",
+    "cheeredDone": "Encouragé",
+    "cheerSentTitle": "+5 XP Encouragement envoyé",
+    "cheerSentMsg": "Vous avez encouragé votre coéquipier !",
+    "receivedCheers": "Vous ont encouragé aujourd'hui :",
+    "shareText": "Rejoins-moi sur HabitTribe ! Mon code :"
+  },
+  "alarm": {
+    "stopBtn": "Arrêter l'alarme",
+    "testBtn": "Tester l'alarme",
+    "testTitle": "Test d'alarme HabitTribe",
+    "testBody": "Le son d'alarme et les notifications sont actifs !",
+    "customTimePlaceholder": "Heure personnalisée (ex: 14:45)"
   }
 }

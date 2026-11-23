@@ -29,11 +29,11 @@
     "noAccount": "Hesabın yok mu? Kayıt Ol",
     "hasAccount": "Zaten hesabın var mı? Giriş Yap",
     "usernameLabel": "Kullanıcı Adı",
-    "backToSignIn": "Back To Sign In",
-    "desc": "Desc",
-    "usernamePlaceholder": "Username Placeholder",
-    "verifyBtn": "Verify Btn",
-    "verifyTitle": "Verify Title"
+    "backToSignIn": "Giriş Ekranına Dön",
+    "desc": "Açıklama",
+    "usernamePlaceholder": "kullanici_adi",
+    "verifyBtn": "Doğrula",
+    "verifyTitle": "Doğrulama"
   },
   "code": {
     "title": "Doğrulama Kodu",
@@ -46,24 +46,24 @@
   "home": {
     "welcome": "Tekrar hoş geldin,",
     "guest": "Misafir",
-    "subtitle": "Bugünkü alışkanlık hedeflerin ve seri durumun",
+    "subtitle": "Günlük Alışkanlık Takibi",
     "todayProgress": "Günlük İlerleme",
     "completedHabits": "Tamamlanan",
     "activeStreak": "Aktif Seri",
     "days": "Gün",
     "highestStreak": "En yüksek seri",
-    "completionRate": "Tamamlanma oranı",
+    "completionRate": "Tamamlama oranı",
     "todaysHabits": "Bugünün Alışkanlıkları",
     "viewAll": "Tümünü Gör",
     "addHabit": "+ Yeni Ekle",
-    "noHabits": "Henüz alışkanlık eklenmedi.",
+    "noHabits": "Henüz alışkanlık eklenmedi. Yeni bir tane oluştur!",
     "checkIn": "Tamamla",
     "done": "Tamamlandı",
     "tribeActivity": "Tribe Aktivitesi",
     "completedToday": "Bugün Tamamlanan",
     "tribeRank": "Tribe Sıralaması",
     "dailyProgress": "Günlük İlerleme",
-    "addNew": "Yeni Ekle",
+    "addNew": "+ Yeni Ekle",
     "tribeMembers": "Tribe Üyeleri",
     "activeMember": "Aktif üye",
     "complete": "Tamamla",
@@ -91,7 +91,15 @@
     "dashboard": "Ana Panel",
     "addHabit": "Alışkanlık Ekle",
     "markComplete": "Tamamla",
-    "completedBtn": "Tamamlandı ✓"
+    "completedBtn": "Tamamlandı",
+    "editTitle": "Alışkanlığı Düzenle",
+    "deleteTitle": "Alışkanlığı Sil",
+    "deleteConfirm": "Bu alışkanlığı ve seri geçmişini silmek istediğine emin misin?",
+    "deleteBtn": "Sil",
+    "saveChanges": "Değişiklikleri Kaydet",
+    "reminderLabel": "Günlük Hatırlatma",
+    "reminderOff": "Kapalı",
+    "reminderHint": "Seçilen saatte her gün bildirim gönderilir"
   },
   "addHabit": {
     "title": "Yeni Alışkanlık",
@@ -120,7 +128,18 @@
     "authTitle": "Oturum Gerekli",
     "authRequired": "Alışkanlık eklemek için lütfen giriş yapın.",
     "saveError": "Alışkanlık kaydedilemedi.",
-    "networkError": "Sunucuya bağlanılamadı."
+    "networkError": "Sunucuya bağlanılamadı.",
+    "wizardTitle": "AI Alışkanlık Sihirbazı",
+    "wizardSubtitle": "Hedefini yaz, AI senin için 3 kişisel alışkanlık planlasın",
+    "goalPlaceholder": "Örn: Sınavlara odaklanmak ve uyku düzenimi toplamak istiyorum...",
+    "generateBtn": "AI ile Planla",
+    "generatingBtn": "Planlanıyor...",
+    "suggestionsTitle": "Önerilen Alışkanlıklar",
+    "fillFormBtn": "Forma Aktar",
+    "quickAddBtn": "Hemen Ekle",
+    "addedBtn": "Eklendi",
+    "savedTitle": "Kaydedildi",
+    "minSuffix": "dk"
   },
   "explore": {
     "title": "Keşfet",
@@ -128,7 +147,7 @@
     "searchPlaceholder": "Alışkanlık veya kategori ara...",
     "popularHabits": "Önerilen Rutinler",
     "joinBtn": "+ Rutine Ekle",
-    "joinedBtn": "Eklendi ✓",
+    "joinedBtn": "Eklendi",
     "participants": "katılımcı",
     "join": "Katıl",
     "applying": "kişi uyguluyor",
@@ -153,7 +172,11 @@
     "weeklyChart": "Son 7 Günlük Aktivite",
     "categoryBreakdown": "Kategoriye Göre Tutarlılık",
     "backToHabits": "← Alışkanlıklara Dön",
-    "dashboard": "Ana Sayfa →"
+    "dashboard": "Ana Sayfa →",
+    "heatmapTitle": "30 Günlük Aktivite Isı Haritası",
+    "heatmapSubtitle": "Son 30 gündeki günlük tamamlama yoğunluğun",
+    "less": "Az",
+    "more": "Çok"
   },
   "chat": {
     "title": "HabitTribe AI Koç",
@@ -162,7 +185,7 @@
     "send": "Gönder",
     "welcomeMessage": "Merhaba! Alışkanlık kayıtlarını analiz edip serini büyütmene yardımcı olabilirim. Ne sormak istersin?",
     "dailyLimit": "Kalan günlük mesaj",
-    "aiAnswer": "AI Ko? Yan?t?",
+    "aiAnswer": "AI Koç Yanıtı",
     "remaining": "Kalan hak"
   },
   "profile": {
@@ -174,7 +197,7 @@
     "language": "Uygulama Dili",
     "tribeTitle": "Tribe Üyeleri",
     "tribeSubtitle": "Birlikte ilerlediğin topluluk üyeleri",
-    "noMembers": "Henüz başka tribe üyesi bulunmuyor.",
+    "noMembers": "Henüz tribe üyesi bulunmuyor.",
     "roleReviewer": "Tribe Üyesi",
     "approved": "Aktif",
     "signOut": "Çıkış Yap",
@@ -213,5 +236,89 @@
     "ok": "Tamam",
     "awesome": "Harika!",
     "error": "Hata"
+  },
+  "gamification": {
+    "level": "Seviye",
+    "xp": "XP",
+    "nextLevel": "Sonraki seviye",
+    "badgesTitle": "Rozet Vitrini",
+    "badgesSubtitle": "Alışkanlıklarını tamamlayarak yeni rozetlerin kilidini aç",
+    "unlocked": "Kazanıldı",
+    "locked": "Kilitli",
+    "titles": {
+      "beginner": "Başlangıç",
+      "consistent": "Kararlı",
+      "focused": "Odaklı",
+      "master": "Alışkanlık Ustası",
+      "legend": "Tribe Lideri"
+    },
+    "badges": {
+      "first_step": {
+        "title": "İlk Adım",
+        "desc": "İlk alışkanlığını tamamla"
+      },
+      "streak_3": {
+        "title": "3 Günlük Seri",
+        "desc": "Üst üste 3 gün seri yap"
+      },
+      "streak_7": {
+        "title": "Haftalık Ateş",
+        "desc": "7 günlük kesintisiz seri yakala"
+      },
+      "habit_builder": {
+        "title": "Rutin Kurucu",
+        "desc": "En az 3 aktif alışkanlık oluştur"
+      },
+      "xp_250": {
+        "title": "XP Avcısı",
+        "desc": "Toplam 250 XP puana ulaş"
+      },
+      "level_3": {
+        "title": "Tribe Yıldızı",
+        "desc": "Seviye 3'e yüksel"
+      }
+    },
+    "freezeTitle": "Seri Koruma Kalkanı",
+    "freezeSubtitle": "Kaçırılan 1 günde serini otomatik korur",
+    "buyFreezeBtn": "100 XP ile Al",
+    "maxFreezeReached": "Dolu (3/3)",
+    "freezeProtected": "Dün kalkan ile korundu",
+    "freezeBoughtTitle": "Kalkan Alındı",
+    "freezeBoughtMsg": "Seri koruma kalkanı envanterine eklendi.",
+    "insufficientXp": "Kalkan almak için en az 100 XP gerekli."
+  },
+  "focusTimer": {
+    "title": "Odak Zamanlayıcısı",
+    "focusBtn": "Odaklan",
+    "start": "Başlat",
+    "pause": "Duraklat",
+    "reset": "Sıfırla",
+    "finishNow": "Erken Bitir",
+    "completedTitle": "Odak Seansı Tamamlandı",
+    "completedMessage": "Harika iş! Alışkanlığın otomatik olarak tamamlandı işaretlendi.",
+    "close": "Kapat",
+    "min": "dk",
+    "activeFocusBadge": "ODAK MODU AKTİF",
+    "minimizeHint": "Pencereyi kapattığında kart ön plana çıkar ve saymaya devam eder."
+  },
+  "tribe": {
+    "inviteCodeLabel": "Senin Davet Kodun",
+    "shareInviteBtn": "Paylaş",
+    "joinPlaceholder": "Arkadaş kodu (Orn: HT-8A4F2C)",
+    "joinBtn": "Katıl",
+    "joinedSuccess": "Tribe bağlantısı kuruldu!",
+    "cheerBtn": "Tebrik Et",
+    "cheeredDone": "Tebrik Edildi",
+    "cheerSentTitle": "+5 XP Tebrik Gönderildi",
+    "cheerSentMsg": "Tribe arkadaşına motivasyon gönderdin!",
+    "receivedCheers": "Bugün seni tebrik edenler:",
+    "shareText": "HabitTribe'da bana katıl! Davet kodum:"
+  },
+  "alarm": {
+    "stopBtn": "Alarmı Durdur",
+    "testBtn": "Alarmı Test Et",
+    "testTitle": "HabitTribe Alarm Testi",
+    "testBody": "Tablet alarm sesi ve yüksek öncelikli bildirim aktif!",
+    "customTimePlaceholder": "Özel saat (Örn: 14:45)"
   }
 }

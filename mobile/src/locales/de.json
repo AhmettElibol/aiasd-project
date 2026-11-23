@@ -91,7 +91,15 @@
     "dashboard": "Übersicht",
     "addHabit": "Gewohnheit hinzufügen",
     "markComplete": "Als erledigt markieren",
-    "completedBtn": "Erledigt ✓"
+    "completedBtn": "Erledigt ✓",
+    "editTitle": "Gewohnheit bearbeiten",
+    "deleteTitle": "Gewohnheit löschen",
+    "deleteConfirm": "Möchtest du diese Gewohnheit wirklich löschen?",
+    "deleteBtn": "Löschen",
+    "saveChanges": "Speichern",
+    "reminderLabel": "Tägliche Erinnerung",
+    "reminderOff": "Aus",
+    "reminderHint": "Sendet täglich eine Benachrichtigung zur gewählten Zeit"
   },
   "addHabit": {
     "title": "Neue Gewohnheit",
@@ -120,7 +128,18 @@
     "authTitle": "Anmeldung erforderlich",
     "authRequired": "Bitte melde dich an, um eine Gewohnheit hinzuzufügen.",
     "saveError": "Gewohnheit konnte nicht gespeichert werden.",
-    "networkError": "Verbindung zum Server fehlgeschlagen."
+    "networkError": "Verbindung zum Server fehlgeschlagen.",
+    "wizardTitle": "KI-Gewohnheitsassistent",
+    "wizardSubtitle": "Beschreibe dein Ziel und die KI plant 3 passende Gewohnheiten",
+    "goalPlaceholder": "z.B. Besser für Prüfungen lernen und besser schlafen...",
+    "generateBtn": "Mit KI planen",
+    "generatingBtn": "Wird geplant...",
+    "suggestionsTitle": "Vorgeschlagene Gewohnheiten",
+    "fillFormBtn": "Ins Formular",
+    "quickAddBtn": "Direkt hinzufügen",
+    "addedBtn": "Hinzugefügt",
+    "savedTitle": "Gespeichert",
+    "minSuffix": "Min."
   },
   "explore": {
     "title": "Entdecken",
@@ -153,7 +172,11 @@
     "weeklyChart": "Aktivität der letzten 7 Tage",
     "categoryBreakdown": "Konsistenz nach Kategorie",
     "backToHabits": "← Zurück",
-    "dashboard": "Übersicht →"
+    "dashboard": "Übersicht →",
+    "heatmapTitle": "30-Tage-Aktivitäts-Heatmap",
+    "heatmapSubtitle": "Deine tägliche Intensität der letzten 30 Tage",
+    "less": "Weniger",
+    "more": "Mehr"
   },
   "chat": {
     "title": "HabitTribe KI-Coach",
@@ -213,5 +236,89 @@
     "ok": "OK",
     "awesome": "Großartig!",
     "error": "Fehler"
+  },
+  "gamification": {
+    "level": "Level",
+    "xp": "XP",
+    "nextLevel": "N?chstes Level",
+    "badgesTitle": "Abzeichen-Vitrine",
+    "badgesSubtitle": "Schlie?e Gewohnheiten ab, um Abzeichen freizuschalten",
+    "unlocked": "Freigeschaltet",
+    "locked": "Gesperrt",
+    "titles": {
+      "beginner": "Einsteiger",
+      "consistent": "Best?ndig",
+      "focused": "Fokussiert",
+      "master": "Gewohnheitsmeister",
+      "legend": "Tribe-Anf?hrer"
+    },
+    "badges": {
+      "first_step": {
+        "title": "Erster Schritt",
+        "desc": "Erste Gewohnheit abschlie?en"
+      },
+      "streak_3": {
+        "title": "3-Tage-Serie",
+        "desc": "3 Tage in Folge aktiv bleiben"
+      },
+      "streak_7": {
+        "title": "Wochenflamme",
+        "desc": "7-Tage-Serie erreichen"
+      },
+      "habit_builder": {
+        "title": "Routine-Bauer",
+        "desc": "Mindestens 3 Gewohnheiten erstellen"
+      },
+      "xp_250": {
+        "title": "XP-J?ger",
+        "desc": "250 Gesamt-XP erreichen"
+      },
+      "level_3": {
+        "title": "Tribe-Stern",
+        "desc": "Level 3 erreichen"
+      }
+    },
+    "freezeTitle": "Serien-Schutzschild",
+    "freezeSubtitle": "Schützt deine Serie automatisch bei 1 verpassten Tag",
+    "buyFreezeBtn": "Kaufen (100 XP)",
+    "maxFreezeReached": "Voll (3/3)",
+    "freezeProtected": "Gestern geschützt",
+    "freezeBoughtTitle": "Schild gekauft",
+    "freezeBoughtMsg": "Serien-Schutzschild wurde hinzugefügt.",
+    "insufficientXp": "Mindestens 100 XP erforderlich."
+  },
+  "focusTimer": {
+    "title": "Fokus-Timer",
+    "focusBtn": "Fokus",
+    "start": "Starten",
+    "pause": "Pause",
+    "reset": "Zurücksetzen",
+    "finishNow": "Früh beenden",
+    "completedTitle": "Fokussitzung abgeschlossen",
+    "completedMessage": "Starke Leistung! Deine Gewohnheit wurde automatisch erledigt.",
+    "close": "Schließen",
+    "min": "Min.",
+    "activeFocusBadge": "FOKUSMODUS AKTIV",
+    "minimizeHint": "Beim Schließen rückt die Karte in den Vordergrund und zählt weiter."
+  },
+  "tribe": {
+    "inviteCodeLabel": "Dein Einladungscode",
+    "shareInviteBtn": "Teilen",
+    "joinPlaceholder": "Freundescode (z.B. HT-8A4F2C)",
+    "joinBtn": "Beitreten",
+    "joinedSuccess": "Tribe erfolgreich beigetreten!",
+    "cheerBtn": "Anfeuern",
+    "cheeredDone": "Angefeuert",
+    "cheerSentTitle": "+5 XP Gesendet",
+    "cheerSentMsg": "Du hast dein Tribe-Mitglied motiviert!",
+    "receivedCheers": "Haben dich heute angefeuert:",
+    "shareText": "Komm zu mir in HabitTribe! Mein Code:"
+  },
+  "alarm": {
+    "stopBtn": "Alarm stoppen",
+    "testBtn": "Alarm testen",
+    "testTitle": "HabitTribe Alarm-Test",
+    "testBody": "Tablet-Alarmton und Benachrichtigung sind aktiv!",
+    "customTimePlaceholder": "Eigene Zeit (z.B. 14:45)"
   }
 }

@@ -39,3 +39,5 @@ CURRENT_WEEK_CACHE.txt
 code.txt
 .venv/
 *.pyc
+*.db
+*.sqlite3
