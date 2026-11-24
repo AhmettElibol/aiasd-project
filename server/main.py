@@ -1,5 +1,5 @@
 import base64
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import hashlib
 import json
 import os
@@ -7,6 +7,7 @@ from pathlib import Path
 import secrets
 import sqlite3
 import time
+from typing import Any
 import urllib.error
 import urllib.request
 
@@ -34,6 +35,11 @@ app.add_middleware(
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "habittribe.db"
+DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://") :]
+USE_POSTGRES = bool(DATABASE_URL)
+
 CODE_FILE_PATH = BASE_DIR.parent / "code.txt"
 UPLOADS_ROOT = BASE_DIR / "uploads"
 AVATARS_DIR = UPLOADS_ROOT / "avatars"
@@ -44,7 +50,8 @@ DAILY_CHAT_LIMIT = 20
 SYSTEM_PROMPT = (
     "You are HabitTribe AI Coach, a practical habit assistant for HabitTribe users. "
     "Answer using ONLY the authenticated user's habit and streak records "
-    "provided in the prompt. Always reply in the exact same language as the user question (e.g., Turkish, English, German, Arabic, or French). Always reply in the exact same language as the user question (e.g., Turkish, English, German, Arabic, or French). Keep answers concise (2 to 4 short sentences) and actionable."
+    "provided in the prompt. Always reply in the exact same language as the user question "
+    "(e.g., Turkish, English, German, Arabic, or French). Keep answers concise (2 to 4 short sentences) and actionable."
 )
 
 EXPLORE_CATALOG = [
@@ -130,13 +137,114 @@ def _hash_password(password: str) -> str:
     return hashlib.sha256(f"habittribe_salt_{password}".encode("utf-8")).hexdigest()
 
 
-def get_db() -> sqlite3.Connection:
+def _adapt_sql_for_postgres(sql: str) -> tuple[str, bool]:
+    s = sql.strip()
+    upper = s.upper()
+    needs_returning_id = False
+
+    if upper.startswith("INSERT OR IGNORE INTO "):
+        s = "INSERT INTO " + s[len("INSERT OR IGNORE INTO ") :]
+        if "ON CONFLICT" not in upper:
+            s = s.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+    elif upper.startswith("INSERT INTO USERS ") or upper.startswith("INSERT INTO HABITS "):
+        if "RETURNING" not in upper:
+            s = s.rstrip().rstrip(";") + " RETURNING id"
+            needs_returning_id = True
+
+    s = s.replace("?", "%s")
+    return s, needs_returning_id
+
+
+class _PgCursorWrapper:
+    def __init__(self, cur: Any, lastrowid: int | None = None):
+        self._cur = cur
+        self.lastrowid = lastrowid
+
+    @property
+    def rowcount(self) -> int:
+        return self._cur.rowcount
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+
+class _PgConnWrapper:
+    def __init__(self, conn: Any):
+        self._conn = conn
+
+    def execute(self, sql: str, params: tuple | list = ()) -> _PgCursorWrapper:
+        pg_sql, needs_id = _adapt_sql_for_postgres(sql)
+        cur = self._conn.cursor()
+        cur.execute(pg_sql, tuple(params) if params else ())
+        lastrowid = None
+        if needs_id:
+            row = cur.fetchone()
+            if row and "id" in row:
+                lastrowid = row["id"]
+        return _PgCursorWrapper(cur, lastrowid=lastrowid)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            if exc_type is None:
+                self._conn.commit()
+            else:
+                self._conn.rollback()
+        finally:
+            self._conn.close()
+        return False
+
+
+class _SqliteConnWrapper:
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn = conn
+
+    def execute(self, sql: str, params: tuple | list = ()):
+        return self._conn.execute(sql, params)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            if exc_type is None:
+                self._conn.commit()
+            else:
+                self._conn.rollback()
+        finally:
+            self._conn.close()
+        return False
+
+
+def get_db():
+    if USE_POSTGRES:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        return _PgConnWrapper(conn)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    return conn
+    return _SqliteConnWrapper(conn)
 
 
-def _format_user_row(row: sqlite3.Row) -> dict:
+def _get_table_columns(conn: Any, table_name: str) -> set[str]:
+    if USE_POSTGRES:
+        rows = conn.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ?",
+            (table_name,),
+        ).fetchall()
+        return {r["column_name"] for r in rows}
+    rows = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
+    return {r["name"] for r in rows}
+
+
+def _format_user_row(row: Any) -> dict:
     email = row["email"]
     fallback_username = email.split("@")[0] if "@" in email else email
     username = (row["username"] or "").strip() or fallback_username
@@ -153,11 +261,12 @@ def _format_user_row(row: sqlite3.Row) -> dict:
 
 
 def init_db() -> None:
+    pk_col = "SERIAL PRIMARY KEY" if USE_POSTGRES else "INTEGER PRIMARY KEY AUTOINCREMENT"
     with get_db() as conn:
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk_col},
                 name TEXT NOT NULL DEFAULT '',
                 username TEXT NOT NULL DEFAULT '',
                 full_name TEXT NOT NULL DEFAULT '',
@@ -171,9 +280,7 @@ def init_db() -> None:
             """
         )
 
-        user_cols = {
-            row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()
-        }
+        user_cols = _get_table_columns(conn, "users")
         user_migrations = [
             ("username", "TEXT NOT NULL DEFAULT ''"),
             ("full_name", "TEXT NOT NULL DEFAULT ''"),
@@ -189,9 +296,9 @@ def init_db() -> None:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col_name} {col_def}")
 
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS habits (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk_col},
                 user_email TEXT NOT NULL,
                 title TEXT NOT NULL,
                 description TEXT NOT NULL DEFAULT '',
@@ -205,9 +312,7 @@ def init_db() -> None:
             """
         )
 
-        existing_cols = {
-            row["name"] for row in conn.execute("PRAGMA table_info(habits)").fetchall()
-        }
+        existing_cols = _get_table_columns(conn, "habits")
         migrations = [
             ("description", "TEXT NOT NULL DEFAULT ''"),
             ("category", "TEXT NOT NULL DEFAULT 'General'"),
@@ -221,9 +326,9 @@ def init_db() -> None:
                 conn.execute(f"ALTER TABLE habits ADD COLUMN {col_name} {col_def}")
 
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS habit_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk_col},
                 user_email TEXT NOT NULL,
                 habit_id INTEGER NOT NULL,
                 checkin_date TEXT NOT NULL,
@@ -232,9 +337,9 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS tribe_memberships (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk_col},
                 user_email TEXT NOT NULL,
                 peer_email TEXT NOT NULL,
                 created_at TEXT NOT NULL,
@@ -243,9 +348,9 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS tribe_cheers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk_col},
                 sender_email TEXT NOT NULL,
                 receiver_email TEXT NOT NULL,
                 cheer_date TEXT NOT NULL,
@@ -254,9 +359,9 @@ def init_db() -> None:
             """
         )
         conn.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS reminders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {pk_col},
                 user_email TEXT NOT NULL,
                 habit_id INTEGER NOT NULL,
                 remind_time TEXT NOT NULL
@@ -273,24 +378,63 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_email TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
 
 
 init_db()
 
 
+def _save_session(token: str, email: str) -> None:
+    _tokens[token] = email
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO sessions (token, user_email, created_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(token) DO UPDATE SET user_email = excluded.user_email
+            """,
+            (token, email, datetime.utcnow().isoformat()),
+        )
+
+
+def _resolve_token(token: str) -> str | None:
+    if not token:
+        return None
+    if token in _tokens:
+        return _tokens[token]
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT user_email FROM sessions WHERE token = ?", (token,)
+        ).fetchone()
+    if row:
+        _tokens[token] = row["user_email"]
+        return row["user_email"]
+    return None
+
+
 def optional_user(authorization: str | None = Header(default=None)) -> str:
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization.split(" ", 1)[1].strip()
-        if token in _tokens:
-            return _tokens[token]
+        resolved = _resolve_token(token)
+        if resolved:
+            return resolved
     return "student@atlas.edu.tr"
 
 
 def require_user(authorization: str | None = Header(default=None)) -> str:
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization.split(" ", 1)[1].strip()
-        if token in _tokens:
-            return _tokens[token]
+        resolved = _resolve_token(token)
+        if resolved:
+            return resolved
     raise HTTPException(status_code=401, detail="Not authenticated")
 
 
@@ -375,7 +519,7 @@ def register_user(body: RegisterRequest):
         user_id = cur.lastrowid
 
     token = secrets.token_urlsafe(32)
-    _tokens[token] = email
+    _save_session(token, email)
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -408,7 +552,7 @@ def login_user(body: LoginRequest):
         )
 
     token = secrets.token_urlsafe(32)
-    _tokens[token] = email
+    _save_session(token, email)
     return {
         "access_token": token,
         "token_type": "bearer",
@@ -541,6 +685,8 @@ def logout_user(authorization: str | None = Header(default=None)):
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization.split(" ", 1)[1].strip()
         _tokens.pop(token, None)
+        with get_db() as conn:
+            conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
     return {"status": "logged_out"}
 
 
@@ -552,8 +698,7 @@ def upload_avatar(
     user_email: str | None = None
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization.split(" ", 1)[1].strip()
-        if token in _tokens:
-            user_email = _tokens[token]
+        user_email = _resolve_token(token)
 
     if not user_email and body.email:
         user_email = body.email.strip().lower()
@@ -591,7 +736,11 @@ def upload_avatar(
         file_path = AVATARS_DIR / filename
         file_path.write_bytes(image_bytes)
 
-        avatar_url = f"/uploads/avatars/{filename}"
+        if USE_POSTGRES and len(image_bytes) <= 450_000:
+            avatar_url = f"data:image/jpeg;base64,{base64.b64encode(image_bytes).decode('ascii')}"
+        else:
+            avatar_url = f"/uploads/avatars/{filename}"
+
         conn.execute(
             "UPDATE users SET avatar_url = ? WHERE id = ?",
             (avatar_url, row["id"]),
@@ -612,7 +761,6 @@ def upload_avatar(
 
 
 def _call_gemini(api_key: str, prompt: str) -> str:
-    import time
     models = [
         "gemini-flash-lite-latest",
         "gemini-3.1-flash-lite",
@@ -627,7 +775,7 @@ def _call_gemini(api_key: str, prompt: str) -> str:
     last_err = None
     for model in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        body = {
+        body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
             "contents": [{"parts": [{"text": prompt}]}],
         }
@@ -655,9 +803,10 @@ def _call_gemini(api_key: str, prompt: str) -> str:
                 break
     raise last_err if last_err else RuntimeError("Gemini request failed")
 
+
 @app.get("/health")
 def health_check():
-    return {"status": "ok"}
+    return {"status": "ok", "db": "postgres" if USE_POSTGRES else "sqlite"}
 
 
 @app.get("/habits")
@@ -817,9 +966,7 @@ def delete_habit(habit_id: int, user: str = Depends(optional_user)):
     return {"status": "deleted", "id": habit_id}
 
 
-def _apply_streak_protection(conn: sqlite3.Connection, user_email: str) -> bool:
-    from datetime import timedelta
-
+def _apply_streak_protection(conn: Any, user_email: str) -> bool:
     today_dt = date.today()
     yesterday_str = (today_dt - timedelta(days=1)).isoformat()
     two_days_ago_str = (today_dt - timedelta(days=2)).isoformat()
@@ -887,7 +1034,7 @@ def _calculate_level_info(total_xp: int) -> dict:
     }
 
 
-def _build_gamification_summary(conn: sqlite3.Connection, user_email: str) -> dict:
+def _build_gamification_summary(conn: Any, user_email: str) -> dict:
     freeze_active_yesterday = _apply_streak_protection(conn, user_email)
     user_row = conn.execute(
         "SELECT id, xp, spent_xp, streak_freezes FROM users WHERE email = ?", (user_email,)
@@ -911,7 +1058,6 @@ def _build_gamification_summary(conn: sqlite3.Connection, user_email: str) -> di
     log_count = int(log_row["cnt"] or 0) if log_row else 0
     effective_completions = max(total_completed, log_count)
 
-    # Mevcut kullanicinin onceki tamamlamalarindan gelen taban XP senkronizasyonu
     baseline_xp = effective_completions * 25 + max_streak * 5
     earned_xp = max(stored_xp, baseline_xp)
     if user_row and earned_xp > stored_xp:
@@ -923,42 +1069,42 @@ def _build_gamification_summary(conn: sqlite3.Connection, user_email: str) -> di
     badges = [
         {
             "id": "first_step",
-            "icon": "??",
+            "icon": "\U0001f331",
             "unlocked": effective_completions >= 1,
             "current": min(effective_completions, 1),
             "target": 1,
         },
         {
             "id": "streak_3",
-            "icon": "??",
+            "icon": "\U0001f525",
             "unlocked": max_streak >= 3,
             "current": min(max_streak, 3),
             "target": 3,
         },
         {
             "id": "streak_7",
-            "icon": "?",
+            "icon": "\u26a1",
             "unlocked": max_streak >= 7,
             "current": min(max_streak, 7),
             "target": 7,
         },
         {
             "id": "habit_builder",
-            "icon": "??",
+            "icon": "\U0001f3d7\ufe0f",
             "unlocked": habit_count >= 3,
             "current": min(habit_count, 3),
             "target": 3,
         },
         {
             "id": "xp_250",
-            "icon": "??",
+            "icon": "\U0001f48e",
             "unlocked": total_xp >= 250,
             "current": min(total_xp, 250),
             "target": 250,
         },
         {
             "id": "level_3",
-            "icon": "??",
+            "icon": "\U0001f451",
             "unlocked": lvl["level"] >= 3,
             "current": min(lvl["level"], 3),
             "target": 3,
@@ -1245,8 +1391,7 @@ def get_explore(lang: str = "en"):
     return {"items": items}
 
 
-def _ensure_user_tribe_code(conn: sqlite3.Connection, user_email: str) -> str:
-    import hashlib
+def _ensure_user_tribe_code(conn: Any, user_email: str) -> str:
     row = conn.execute(
         "SELECT id, tribe_code FROM users WHERE email = ?",
         (user_email,),
@@ -1295,7 +1440,6 @@ def join_tribe_by_code(data: dict | None = None, user: str = Depends(optional_us
         if code == my_code:
             raise HTTPException(status_code=400, detail="Cannot join your own invite code")
 
-        # Eksik kodlu kullanicilarin kodlarini da olustur
         all_users = conn.execute("SELECT email FROM users").fetchall()
         for u in all_users:
             _ensure_user_tribe_code(conn, u["email"])
@@ -1369,9 +1513,9 @@ def get_tribe(user: str = Depends(optional_user)):
             FROM users u
             LEFT JOIN habits h ON h.user_email = u.email
             WHERE u.email != ?
-            GROUP BY u.email
+            GROUP BY u.id, u.name, u.username, u.full_name, u.email, u.avatar_url
             ORDER BY is_friend DESC, done_today DESC
-            LIMIT 12
+            LIMIT 25
             """,
             (today, user, user, today, user),
         ).fetchall()
@@ -1508,7 +1652,7 @@ def set_reminder(data: dict | None = None, user: str = Depends(optional_user)):
 
 
 @app.post("/chat")
-def chat_with_coach(body: ChatRequest, user: str = Depends(current_user)):
+def chat_with_coach(body: ChatRequest, user: str = Depends(require_user)):
     question = body.message.strip()
     if not question:
         raise HTTPException(status_code=422, detail="message is required")
@@ -1531,7 +1675,7 @@ def chat_with_coach(body: ChatRequest, user: str = Depends(current_user)):
             (user,),
         ).fetchall()
 
-    api_key = os.getenv("LLM_API_KEY", "").strip()
+    api_key = (os.getenv("LLM_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key:
         raise HTTPException(
             status_code=503,
@@ -1575,4 +1719,6 @@ def chat_with_coach(body: ChatRequest, user: str = Depends(current_user)):
 
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_ROOT)), name="uploads")
-app.mount("/", StaticFiles(directory="web", html=True), name="web")
+WEB_DIR = BASE_DIR.parent / "web"
+if WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
