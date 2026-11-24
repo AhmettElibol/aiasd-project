@@ -9,6 +9,14 @@
       "free_use": false,
       "problems": 0,
       "note": "Classmate 220504010 did not attend the lecture, so their application could not be tested."
+    },
+    {
+      "owner": "220504024",
+      "device": "İphone 16 İOS 27",
+      "tcs": ["TC-001-01", "TC-002-01", "TC-009-01"],
+      "free_use": true,
+      "problems": 0,
+      "note" : "no problem"
     }
   ]
 }
