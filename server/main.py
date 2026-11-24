@@ -221,13 +221,67 @@ class _SqliteConnWrapper:
         return False
 
 
+import queue
+
+_PG_POOL: queue.Queue = queue.Queue(maxsize=6)
+
+
+class _PooledPgConnWrapper(_PgConnWrapper):
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            if exc_type is None:
+                self._conn.commit()
+            else:
+                self._conn.rollback()
+        except Exception:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+            return False
+
+        if not getattr(self._conn, "closed", True) and not getattr(self._conn, "broken", False):
+            try:
+                _PG_POOL.put_nowait((self._conn, time.monotonic()))
+                return False
+            except queue.Full:
+                pass
+        try:
+            self._conn.close()
+        except Exception:
+            pass
+        return False
+
+
 def get_db():
     if USE_POSTGRES:
         import psycopg
         from psycopg.rows import dict_row
 
+        while True:
+            try:
+                conn, last_used = _PG_POOL.get_nowait()
+            except queue.Empty:
+                break
+            if getattr(conn, "closed", True) or getattr(conn, "broken", False):
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+                continue
+            if time.monotonic() - last_used > 25.0:
+                try:
+                    conn.execute("SELECT 1")
+                except Exception:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+                    continue
+            return _PooledPgConnWrapper(conn)
+
         conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
-        return _PgConnWrapper(conn)
+        return _PooledPgConnWrapper(conn)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return _SqliteConnWrapper(conn)
@@ -775,12 +829,14 @@ def _call_gemini(api_key: str, prompt: str) -> str:
     last_err = None
     for model in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        gen_cfg: dict[str, Any] = {"maxOutputTokens": 600}
+        if "gemini-2.5" in model or "gemini-3" in model:
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
         body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
             "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": gen_cfg,
         }
-        if "gemini-2.5" in model or "gemini-3" in model:
-            body["generationConfig"] = {"thinkingConfig": {"thinkingBudget": 0}}
         payload = json.dumps(body).encode("utf-8")
 
         for attempt in range(2):
@@ -788,7 +844,13 @@ def _call_gemini(api_key: str, prompt: str) -> str:
                 req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
                 with urllib.request.urlopen(req, timeout=30) as resp:
                     raw = json.loads(resp.read().decode("utf-8"))
-                return raw["candidates"][0]["content"]["parts"][0]["text"].strip()
+                parts = raw["candidates"][0]["content"].get("parts", [])
+                full_text = "".join(
+                    p.get("text", "") for p in parts if not p.get("thought")
+                ).strip()
+                if not full_text and parts:
+                    full_text = "".join(p.get("text", "") for p in parts).strip()
+                return full_text
             except urllib.error.HTTPError as e:
                 err_body = e.read().decode("utf-8", errors="ignore")
                 print(f"[GEMINI HTTP {e.code}] ({model}): {err_body[:250]}")
