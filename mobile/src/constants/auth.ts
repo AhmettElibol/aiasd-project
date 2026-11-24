@@ -1,4 +1,6 @@
-export const API_URL = 'http://localhost:8000';
+export const API_URL = (
+  process.env.EXPO_PUBLIC_API_URL || 'https://aiasd-project-hlx6.onrender.com'
+).replace(/\/+$/, '');
 export const API_BASE_URL = API_URL;
 
 export interface AuthUser {

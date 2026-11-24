@@ -58,7 +58,8 @@ import {
   Animated,
   ActivityIndicator,
 } from 'react-native';
-import { Stack, useRouter, usePathname } from 'expo-router';
+import { Stack, useRouter, usePathname, useSegments } from 'expo-router';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
@@ -67,25 +68,35 @@ import { FocusTimerModal } from '../components/FocusTimerModal';
 import { getAuthToken } from '@/constants/auth';
 import '../i18n';
 
+const APP_ROUTES = ['home', 'habits', 'add_habit', 'explore', 'stats', 'chat', 'profile'];
+
 function BottomTabBar() {
   const router = useRouter();
   const pathname = usePathname();
+  const segments = useSegments();
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { t } = useTranslation();
 
-  // Giriş ve kod ekranlarında alt menüyü gizle
-  if (pathname === '/' || pathname === '/index' || pathname === '/code') {
+  const activeSegment = (segments[0] as string) || '';
+  const isAppScreen =
+    APP_ROUTES.includes(activeSegment) ||
+    APP_ROUTES.some((route) => pathname === `/${route}` || pathname.startsWith(`/${route}/`));
+
+  if (!isAppScreen) {
     return null;
   }
 
   const tabs = [
-    { name: '/home', label: t('tabs.home'), icon: 'home-outline' as const, activeIcon: 'home' as const },
-    { name: '/habits', label: t('tabs.habits'), icon: 'checkmark-circle-outline' as const, activeIcon: 'checkmark-circle' as const },
-    { name: '/explore', label: t('tabs.explore'), icon: 'compass-outline' as const, activeIcon: 'compass' as const },
-    { name: '/stats', label: t('tabs.stats'), icon: 'bar-chart-outline' as const, activeIcon: 'bar-chart' as const },
-    { name: '/chat', label: t('tabs.chat'), icon: 'sparkles-outline' as const, activeIcon: 'sparkles' as const },
-    { name: '/profile', label: t('tabs.profile'), icon: 'person-outline' as const, activeIcon: 'person' as const },
+    { name: '/home', segment: 'home', label: t('tabs.home'), icon: 'home-outline' as const, activeIcon: 'home' as const },
+    { name: '/habits', segment: 'habits', label: t('tabs.habits'), icon: 'checkmark-circle-outline' as const, activeIcon: 'checkmark-circle' as const },
+    { name: '/explore', segment: 'explore', label: t('tabs.explore'), icon: 'compass-outline' as const, activeIcon: 'compass' as const },
+    { name: '/stats', segment: 'stats', label: t('tabs.stats'), icon: 'bar-chart-outline' as const, activeIcon: 'bar-chart' as const },
+    { name: '/chat', segment: 'chat', label: t('tabs.chat'), icon: 'sparkles-outline' as const, activeIcon: 'sparkles' as const },
+    { name: '/profile', segment: 'profile', label: t('tabs.profile'), icon: 'person-outline' as const, activeIcon: 'person' as const },
   ];
+
+  const bottomPad = Math.max(insets.bottom, 8);
 
   return (
     <View
@@ -94,11 +105,13 @@ function BottomTabBar() {
         {
           backgroundColor: colors.tabBarBg,
           borderTopColor: colors.border,
+          height: 58 + bottomPad,
+          paddingBottom: bottomPad,
         },
       ]}
     >
       {tabs.map((tab) => {
-        const isActive = pathname === tab.name;
+        const isActive = activeSegment === tab.segment || pathname === tab.name;
         const color = isActive ? colors.primary : colors.textMuted;
         return (
           <TouchableOpacity
@@ -130,6 +143,8 @@ function AppNavigator() {
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
+  const segments = useSegments();
+  const insets = useSafeAreaInsets();
 
   const [splashVisible, setSplashVisible] = useState(true);
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -157,18 +172,21 @@ function AppNavigator() {
     return () => { clearTimeout(timer); clearTimeout(hardFallback); };
   }, [fadeAnim, scaleAnim]);
 
-  // Oturum kontrolü: Token yoksa korumalı sayfalardan giriş ekranına at
   useEffect(() => {
     if (splashVisible) return;
     const token = getAuthToken();
-    const isPublic = pathname === '/' || pathname === '/index' || pathname === '/code';
-    if (!token && !isPublic) {
+    const activeSegment = (segments[0] as string) || '';
+    const isAppScreen =
+      APP_ROUTES.includes(activeSegment) ||
+      APP_ROUTES.some((route) => pathname === `/${route}` || pathname.startsWith(`/${route}/`));
+
+    if (!token && isAppScreen) {
       router.replace('/');
     }
-  }, [splashVisible, pathname, router]);
+  }, [splashVisible, segments, pathname, router]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <View style={{ flex: 1 }}>
         <Stack
           screenOptions={{
@@ -241,20 +259,19 @@ function AppNavigator() {
   );
 }
 
-
-
 export default function RootLayout() {
   const [_fontsLoaded] = _useFonts({
     CoolveticaRg: require('../../assets/fonts/CoolveticaRg.ttf'),
   });
 
-
   return (
-    <ThemeProvider>
-      <FocusProvider>
-        <AppNavigator />
-      </FocusProvider>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <FocusProvider>
+          <AppNavigator />
+        </FocusProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -262,9 +279,9 @@ const styles = StyleSheet.create({
   tabBar: {
     flexDirection: 'row',
     borderTopWidth: 1,
-    height: 64,
-    paddingBottom: 6,
     paddingTop: 6,
+    zIndex: 10,
+    elevation: 8,
   },
   tabItem: {
     flex: 1,
