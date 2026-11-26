@@ -105,7 +105,7 @@ Bu dersten önce yapay zeka asistanlarını kod için nasıl kullanıyordun? Şi
 |---|---|---|---|---|---|
 | Neon PostgreSQL gecisi ve Render ayarlari | Gemini | Render backend baglantisini SQLite yerine Neon PostgreSQL havuzuna tasima | Render loglarini ve /health ile /habits uclarini canli test ettim | Kodu projeye ekleyip canli ortamda dogruladim | 29d9a2e |
 | Yeni uygulama ikonu ve APK derleme | Gemini | HabitTribe icin yeni logo uretimi ve EAS Build preview profili ile APK alma | Olusan APK dosyasini telefonda acip ikonu ve ekranlari kontrol ettim | Uretilen ikonlari assets klasorune ekleyip v1.0.2 olarak derledim | 1889759 |
-| REQ-009 chatbot testleri ve /chat/report ucu | Gemini | REQ-009 icin 401, 429, 503 testleri ve sohbet yaniti raporlama butonu ekleme | pytest ile tum sunucu testlerini ve check_deliverables.py kontrolunu calistirdim | API sozlesmesi, backend rotasi ve mobil arayuz degisikliklerini uyguladim | 94ccc08 |
+| REQ-009 chatbot testleri ve /chat/report ucu | Gemini | REQ-009 icin 401, 429, 503 testleri ve sohbet yaniti raporlama butonu ekleme | pytest ile tum sunucu testlerini ve check_deliverables.py kontrolunu calistirdim | API sozlesmesi, backend rotasi ve mobil arayuz degisikliklerini uyguladim | 817a056 |
 
 ## 3. How I worked with assistants this week
 
