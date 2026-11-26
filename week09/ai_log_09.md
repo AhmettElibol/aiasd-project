@@ -1,5 +1,6 @@
 # Week 9 — AI log
 
+<<<<<<< HEAD
 <!--
 NO AI HELP ON THE AI LOG. IF AN ASSISTANT HELPS YOU WITH THIS LOG IN ANY WAY, THE LOG WILL EARN 0.
 AI LOG'DA YAPAY ZEKA YARDIMI YOK. BU LOG'DA BİR ASİSTAN SANA HERHANGİ BİR ŞEKİLDE YARDIM EDERSE LOG 0 ALACAK.
@@ -90,3 +91,35 @@ Bu kısım notlandırılmayacak, bu nedenle dürüstçe yazmanı rica ederim.
 Bu dersten önce yapay zeka asistanlarını kod için nasıl kullanıyordun? Şimdi neyi farklı yapıyorsun?
 2–3 cümle yaz ve yapabiliyorsan bir örnek ver.
 -->
+=======
+## 1. My assistants
+
+| Assistant | Model | Free or paid | Plan |
+|---|---|---|---|
+| Gemini | Gemini 2.5 Pro | free | - |
+| ChatGPT | GPT-4o | free | - |
+
+## 2. Every use of an assistant this week
+
+| What for | Assistant | What I asked, in short | How I checked it | What I did with it | Commit |
+|---|---|---|---|---|---|
+| Neon PostgreSQL gecisi ve Render ayarlari | Gemini | Render backend baglantisini SQLite yerine Neon PostgreSQL havuzuna tasima | Render loglarini ve /health ile /habits uclarini canli test ettim | Kodu projeye ekleyip canli ortamda dogruladim | 29d9a2e |
+| Yeni uygulama ikonu ve APK derleme | Gemini | HabitTribe icin yeni logo uretimi ve EAS Build preview profili ile APK alma | Olusan APK dosyasini telefonda acip ikonu ve ekranlari kontrol ettim | Uretilen ikonlari assets klasorune ekleyip v1.0.2 olarak derledim | 1889759 |
+| REQ-009 chatbot testleri ve /chat/report ucu | Gemini | REQ-009 icin 401, 429, 503 testleri ve sohbet yaniti raporlama butonu ekleme | pytest ile tum sunucu testlerini ve check_deliverables.py kontrolunu calistirdim | API sozlesmesi, backend rotasi ve mobil arayuz degisikliklerini uyguladim | 94ccc08 |
+
+## 3. How I worked with assistants this week
+
+Bu hafta asistanlara ozellikle veritabani gecisi, EAS Build APK derleme hatalari ve eksik hafta 9 gereksinimlerini tamamlarken basvurdum. Aldigim kod onerilerini dogrudan kopyalamak yerine once local ortamda pytest ve check_deliverables.py betigi ile test edip calistigindan emin oldum. Gereksiz karmasiklik ekleyen veya mevcut veritabani yapimla uyumsuz olan parcalari sadeleştirerek projeye dahil ettim. Asistanlar ozellikle komut satiri hatalarini hizli cozmede ve tekrarli test sablonlarini olusturmada zaman kazandirdi.
+
+## 4. What I did without an assistant
+
+Sinif arkadaslarimla derste yaptigim beta test oturumlarini, cihaz uzerindeki manuel kontrolleri ve AppGallery Connect uzerinden paket yukleme ile surum gonderme adimlarini kendim yonettim. Uygulamanin genel tasarim kararlarini ve hangi ozelliklerin oncelikli test edilecegini kendim belirledim.
+
+## 5. Next week
+
+Gelecek hafta her degisiklikten sonra toplu commit atmak yerine her gorev veya hata duzeltmesi icin aciklayici alt maddeler iceren kucuk commitler olusturacagim.
+
+## 6. Before this course and now
+
+Bu dersten once yapay zeka asistanlarindan tek seferde tum projeyi yazmasini istiyor ve cikan kodu test etmeden kullaniyordum. Simdi once API sozlesmesini ve test vakalarini netlestirip her adimi otomatik testlerle dogrulayarak ilerliyorum.
+>>>>>>> eace9ac (Complete week 09 chatbot tests, report route, and beta reports)

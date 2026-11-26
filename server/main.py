@@ -528,6 +528,12 @@ class ChatRequest(BaseModel):
     message: str
 
 
+class ChatReportRequest(BaseModel):
+    question: str = ""
+    answer: str
+    reason: str = "inaccurate"
+
+
 # --- AUTH ENDPOINTS ---
 
 
@@ -1711,6 +1717,22 @@ def set_reminder(data: dict | None = None, user: str = Depends(optional_user)):
             (user, habit_id, remind_time),
         )
     return {"status": "scheduled"}
+
+
+@app.post("/chat/report", status_code=201)
+def report_chat_answer(body: ChatReportRequest, user: str = Depends(current_user)):
+    answer = body.answer.strip()
+    if not answer:
+        raise HTTPException(status_code=422, detail="answer is required")
+    question = body.question.strip()
+    reason = body.reason.strip() or "inaccurate"
+    created_at = date.today().isoformat()
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO chat_reports (user_email, question, answer, reason, created_at) VALUES (?, ?, ?, ?, ?)",
+            (user, question, answer, reason, created_at),
+        )
+    return {"status": "reported"}
 
 
 @app.post("/chat")

@@ -11,3 +11,4 @@
 | GET | /stats | — | 200 {"total_completed": 42, "current_streak": 7} | 401 unauthorized | REQ-004 |
 | POST | /reminders | {"habit_id": 1, "time": "20:00"} | 201 {"status": "scheduled"} | 401 unauthorized · 404 habit not found | REQ-005 |
 | POST | /chat | {"message": "Bugün hangi alışkanlığıma odaklanmalıyım?"} | 200 {"answer": "30 Dk Algoritma serini korumak için bugün 30 dakika ayırmalısın.", "remaining_today": 19} | 401 unauthorized · 429 daily message limit exceeded · 503 LLM service unavailable | REQ-009 |
+| POST | /chat/report | {"question": "Bug?n ne yapmal?y?m?", "answer": "30 Dk Algoritma serini koru.", "reason": "inaccurate"} | 201 {"status": "reported"} | 401 unauthorized ? 422 answer is required | REQ-009 |

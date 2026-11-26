@@ -24,6 +24,7 @@ interface ChatMessage {
   question: string;
   answer: string;
   timestamp: string;
+  reported?: boolean;
 }
 
 const QUICK_PROMPTS: Record<'tr' | 'en' | 'de' | 'ar' | 'fr', string[]> = {
@@ -68,6 +69,32 @@ export default function ChatScreen() {
   const [errorMsg, setErrorMsg] = useState('');
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const handleReport = async (item: ChatMessage) => {
+    const token = getAuthToken();
+    if (!token || item.reported) return;
+    try {
+      const res = await fetch(`${SERVER_URL}/chat/report`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          question: item.question,
+          answer: item.answer,
+          reason: 'inaccurate',
+        }),
+      });
+      if (res.ok) {
+        setHistory((prev) =>
+          prev.map((m) => (m.id === item.id ? { ...m, reported: true } : m))
+        );
+      }
+    } catch {
+      setErrorMsg('Could not send report. Please try again.');
+    }
+  };
 
   const formatTime = () => {
     const now = new Date();
@@ -329,6 +356,25 @@ export default function ChatScreen() {
                 <Text style={[styles.answerText, { color: colors.text }]}>
                   {item.answer}
                 </Text>
+                <TouchableOpacity
+                  style={styles.reportBtn}
+                  onPress={() => handleReport(item)}
+                  disabled={item.reported}
+                >
+                  <Ionicons
+                    name={item.reported ? 'checkmark-circle' : 'flag-outline'}
+                    size={13}
+                    color={item.reported ? '#10b981' : colors.textMuted}
+                  />
+                  <Text
+                    style={[
+                      styles.reportBtnText,
+                      { color: item.reported ? '#10b981' : colors.textMuted },
+                    ]}
+                  >
+                    {item.reported ? 'Reported' : 'Report'}
+                  </Text>
+                </TouchableOpacity>
               </View>
             </View>
           </View>
@@ -618,6 +664,19 @@ const styles = StyleSheet.create({
   answerText: {
     fontSize: 14,
     lineHeight: 21,
+  },
+  reportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    gap: 4,
+    marginTop: 8,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+  },
+  reportBtnText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   typingBubble: {
     flexDirection: 'row',

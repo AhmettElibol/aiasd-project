@@ -95,13 +95,55 @@
     "id": "TC-009-01",
     "req_id": "REQ-009",
     "req": "REQ-009",
-    "preconditions": "User is logged in on the mobile app (or web client) and has at least one habit recorded.",
+    "preconditions": "User is authenticated with a valid bearer token and LLM_API_KEY is configured.",
     "steps": [
-      "Open the Chat (AI Coach) tab in the mobile app.",
-      "Type 'How can I improve my current habit streak?' and tap Send.",
-      "Verify that the response appears under the 'AI answer' label referencing the user's habit data."
+      "Send POST /chat with Authorization header and JSON body {\"message\": \"How can I keep my streak?\"}."
     ],
-    "expected": "The chatbot returns a relevant habit coaching response displayed with the 'AI answer' label.",
-    "run": "manual"
+    "expected": "Server returns 200 with a non-empty answer string and remaining_today count.",
+    "run": "server"
+  },
+  {
+    "id": "TC-009-02",
+    "req_id": "REQ-009",
+    "req": "REQ-009",
+    "preconditions": "Client has no authentication token.",
+    "steps": [
+      "Send POST /chat without an Authorization header."
+    ],
+    "expected": "Server rejects the request with status 401 unauthorized.",
+    "run": "server"
+  },
+  {
+    "id": "TC-009-03",
+    "req_id": "REQ-009",
+    "req": "REQ-009",
+    "preconditions": "Authenticated user has already reached DAILY_CHAT_LIMIT messages today.",
+    "steps": [
+      "Send POST /chat with a valid token after the daily quota is exhausted."
+    ],
+    "expected": "Server returns status 429 indicating daily message limit is exceeded.",
+    "run": "server"
+  },
+  {
+    "id": "TC-009-04",
+    "req_id": "REQ-009",
+    "req": "REQ-009",
+    "preconditions": "Authenticated user sends a message while upstream LLM API fails or is unavailable.",
+    "steps": [
+      "Simulate LLM API failure and send POST /chat with a valid token."
+    ],
+    "expected": "Server returns status 503 indicating the LLM service is unavailable.",
+    "run": "server"
+  },
+  {
+    "id": "TC-009-05",
+    "req_id": "REQ-009",
+    "req": "REQ-009",
+    "preconditions": "Authenticated user received an AI answer on the chat screen.",
+    "steps": [
+      "Send POST /chat/report with the question, answer, and reason."
+    ],
+    "expected": "Server stores the report and returns status 201 with {\"status\": \"reported\"}.",
+    "run": "server"
   }
 ]

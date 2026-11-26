@@ -34,5 +34,21 @@
       "Muhammed Mustafa Yurttabir",
       "Atakan Çakır"
     ]
+  },
+  "S4": {
+    "date": "2026-11-26",
+    "track": "Open testing",
+    "version": "1.0.2",
+    "testers_in_lecture": [
+      "220504010",
+      "220504026",
+      "230504610",
+      "220504023",
+      "220504031",
+      "220504045"
+    ],
+    "testers_outside": [],
+    "bugs": 0,
+    "fixed": 0
   }
 }

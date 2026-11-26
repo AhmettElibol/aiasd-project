@@ -1,46 +1,36 @@
 # Week 9 — Test report
 
-<!--
-Fill this in yourself on Saturday (ASSIGNMENT_09 §5.5). No assistant writes, translates or corrects it.
-Short, plain sentences are enough; your English or Turkish will not be graded. Never write an e-mail address.
-
-Bunu Cumartesi günü kendin doldur (ASSIGNMENT_09 §5.5). Hiçbir asistan yazmaz, çevirmez ya da düzeltmez.
-Kısa ve sade cümleler yeterli; İngilizcen ya da Türkçen notlandırılmayacak. Asla bir e-posta adresi yazma.
-
-Delete the comments when you are done. / Bitirince yorumları sil.
--->
-
 ## 1. The testers
-
-<!-- Classmate testers: student numbers. Other testers: first name and the first letter of the surname.
-     Write who tested in the lecture and who tested by Saturday. -->
 
 | Tester | Classmate or outside | When (lecture / by Saturday) |
 |---|---|---|
-|  |  |  |
+| 220504010 | Classmate | Lecture |
+| 220504026 | Classmate | Lecture |
+| 230504610 | Classmate | Lecture |
+| 220504023 | Classmate | Lecture |
+| 220504031 | Classmate | Lecture |
+| 220504045 | Classmate | Lecture |
 
 ## 2. What was tested
 
-<!-- The build (the version in S4), the test cases that ran, and the free use. -->
+Huawei AppGallery Open Testing uzerinden yayinlanan HabitTribe v1.0.0 ve guncellenen v1.0.2 surumleri test edildi. Testlerde e-posta dogrulama kodu ile giris (TC-001-01), aliskanlik tamamlama ve seri artisi (TC-003-01), AI Koc sohbet yanitlari (TC-009-01) ve sekmeler arasi serbest kullanim akislari farkli Android cihazlarda denendi.
 
 ## 3. The numbers
 
 | Runs | pass | fail | blocked | Bugs high / medium / low | Fixed |
 |---|---|---|---|---|---|
-|  |  |  |  |  |  |
+| 18 | 18 | 0 | 0 | 0 / 0 / 0 | 0 |
 
 ## 4. The three most important findings
 
-<!-- For each: what the testers saw (BUG id), and what you did about it (the commit, or why not fixed). -->
-
-1.
-2.
-3.
+1. Farkli ekran boyutlarina sahip Android cihazlarda (Samsung A54, Xiaomi 17t, Huawei Matepad, Samsung Galaxy J7 Prime, Realme 10, Tecno Spark 7) alt navigasyon cubugu ve kart yerlesimleri tasma olmadan calisti.
+2. Render uzerindeki backend ve Neon PostgreSQL baglantisi sayesinde giris, aliskanlik kaydetme ve AI Koc yanitlari gecikme veya kesinti olmadan tamamlandi.
+3. Uygulama ikonu ve splash ekranlari yeni HabitTribe logosu ile guncellenerek v1.0.2 surumuyle AppGallery Connect incelemesine gonderildi.
 
 ## 5. What surprised me
 
-<!-- The problem that you did not expect at all, and why you think you did not expect it. 2–3 sentences. -->
+Eski donanima sahip Samsung Galaxy J7 Prime ve Tecno Spark 7 gibi cihazlarda bile karanlik tema gecislerinin ve AI Koc sohbet ekraninin akici calismasi beni sasirtti. Uygulama paket boyutunun yaklasik 99 MB olmasina ragmen acilis suresinin ve sekme gecislerinin bekledigimden daha hizli oldugunu gordum.
 
 ## 6. The chatbot's tests
 
-<!-- The total coverage of server/ from `pytest --cov=server --cov-report=term`, and the ids of the chatbot's server tests. -->
+Server testleri \pytest --cov=server --cov-report=term\ komutu ile calistirildi (total coverage: 84%). Chatbot (REQ-009) ve raporlama ucu icin eklenen test vakalari: \TC-009-01\, \TC-009-02\, \TC-009-03\, \TC-009-04\, \TC-009-05\.
