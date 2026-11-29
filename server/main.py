@@ -1899,15 +1899,16 @@ def chat_with_coach(body: ChatRequest, user: str = Depends(require_user)):
 
     new_count = used_today + 1
     with get_db() as conn:
-        conn.execute(
-            """
-            INSERT INTO chat_usage (user_email, usage_date, message_count)
-            VALUES (?, ?, ?)
-            ON CONFLICT(user_email, usage_date)
-            DO UPDATE SET message_count = excluded.message_count
-            """,
-            (user, today, new_count),
-        )
+        if usage:
+            conn.execute(
+                "UPDATE chat_usage SET message_count = ? WHERE user_email = ? AND usage_date = ?",
+                (new_count, user, today),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO chat_usage (user_email, usage_date, message_count) VALUES (?, ?, ?)",
+                (user, today, new_count),
+            )
 
     return {
         "answer": answer,

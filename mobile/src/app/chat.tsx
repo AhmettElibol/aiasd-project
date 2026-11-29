@@ -167,7 +167,7 @@ export default function ChatScreen() {
       }
       if (res.status === 503 || !res.ok) {
         setErrorMsg(
-          data.detail || '503: AI Coach service is temporarily unavailable.'
+          data.detail || `${res.status}: AI Coach service is temporarily unavailable.`
         );
         return;
       }
