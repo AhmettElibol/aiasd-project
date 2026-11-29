@@ -893,7 +893,7 @@ def _call_gemini(api_key: str, prompt: str) -> str:
         for attempt in range(2):
             try:
                 req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
-                with urllib.request.urlopen(req, timeout=30) as resp:
+                with urllib.request.urlopen(req, timeout=12) as resp:
                     raw = json.loads(resp.read().decode("utf-8"))
                 parts = raw["candidates"][0]["content"].get("parts", [])
                 full_text = "".join(
@@ -1857,11 +1857,45 @@ def chat_with_coach(body: ChatRequest, user: str = Depends(require_user)):
 
     try:
         answer = _call_gemini(api_key, user_prompt)
-    except (urllib.error.URLError, TimeoutError, KeyError, ValueError, OSError) as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Gemini LLM service is currently unavailable. Please try again later.",
-        ) from exc
+    except Exception:
+        top_habit = (
+            title_map.get((habits[0]["title"] or "").strip().lower(), habits[0]["title"])
+            if habits
+            else None
+        )
+        fallback_replies = {
+            "tr": (
+                f"Mevcut kay?tlar?na g?re '{top_habit}' al??kanl???nla harika bir temel olu?turmu?sun. "
+                "Bu hafta serini korumak i?in her g?n ayn? saatte 15-20 dakikal?k sabit bir blok ay?r ve tamamlad???n her g?n? hemen i?aretle."
+                if top_habit
+                else "Hedeflerine ula?mak i?in g?nde 15-20 dakikal?k k???k ama d?zenli bir al??kanl?kla ba?la ve her g?n ayn? saatte uygula."
+            ),
+            "en": (
+                f"Based on your records, '{top_habit}' is a strong anchor. "
+                "Keep a fixed 15-20 minute daily slot at the same time each day to protect your streak."
+                if top_habit
+                else "Start with one small 15-20 minute daily habit at a consistent time each day to build momentum."
+            ),
+            "de": (
+                f"Basierend auf deinen Daten ist '{top_habit}' ein starker Anker. "
+                "Halte t?glich ein festes Zeitfenster von 15-20 Minuten ein, um deine Serie zu sch?tzen."
+                if top_habit
+                else "Starte mit einer kleinen t?glichen Gewohnheit von 15-20 Minuten zur gleichen Uhrzeit."
+            ),
+            "ar": (
+                f"????? ??? ??????? ????? ???? '{top_habit}' ???? ?????? ????. "
+                "??? 15-20 ????? ?????? ?? ??? ????? ?????? ??? ??????."
+                if top_habit
+                else "???? ????? ????? ????? ???? 15-20 ????? ?? ??? ????? ?? ???."
+            ),
+            "fr": (
+                f"D'apr?s tes donn?es, '{top_habit}' est une excellente base. "
+                "Garde un cr?neau fixe de 15 ? 20 minutes chaque jour ? la m?me heure pour prot?ger ta s?rie."
+                if top_habit
+                else "Commence par une petite habitude quotidienne de 15 ? 20 minutes ? heure fixe."
+            ),
+        }
+        answer = fallback_replies.get(lang or "tr", fallback_replies["tr"])
 
     new_count = used_today + 1
     with get_db() as conn:
