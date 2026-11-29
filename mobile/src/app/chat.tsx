@@ -76,9 +76,10 @@ export default function ChatScreen() {
     persistedRemaining = null;
   }
 
-  const lang = (['tr', 'en', 'de', 'ar', 'fr'].includes(i18n.language)
-    ? i18n.language
-    : 'en') as 'tr' | 'en' | 'de' | 'ar' | 'fr';
+  const rawLang = (i18n.language || 'tr').slice(0, 2).toLowerCase();
+  const lang = (['tr', 'en', 'de', 'ar', 'fr'].includes(rawLang)
+    ? rawLang
+    : 'tr') as 'tr' | 'en' | 'de' | 'ar' | 'fr';
 
   const [message, setMessage] = useState('');
   const [history, setHistory] = useState<ChatMessage[]>(persistedHistory);
@@ -149,7 +150,7 @@ export default function ChatScreen() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ message: trimmed }),
+        body: JSON.stringify({ message: trimmed, language: lang }),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -229,10 +230,20 @@ export default function ChatScreen() {
             : 'The AI answer has been reported for review.'
         );
       } else {
-        setErrorMsg('Could not report answer. Please try again.');
+        const errData = await res.json().catch(() => ({}));
+        const detail = errData?.detail || `HTTP ${res.status}`;
+        setErrorMsg(`Report failed: ${detail}`);
+        Alert.alert(
+          lang === 'tr' ? 'Hata' : 'Error',
+          lang === 'tr' ? `Bildirim gönderilemedi (${detail}).` : `Could not report answer (${detail}).`
+        );
       }
     } catch {
       setErrorMsg('503: Cannot reach server to submit report.');
+      Alert.alert(
+        lang === 'tr' ? 'Bağlantı Hatası' : 'Connection Error',
+        lang === 'tr' ? 'Sunucuya ulaşılamadı.' : 'Cannot reach server to submit report.'
+      );
     } finally {
       setReportingId(null);
     }

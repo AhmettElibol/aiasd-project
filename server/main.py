@@ -526,6 +526,7 @@ class AvatarUploadRequest(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str
+    language: str | None = None
 
 
 class ChatReportRequest(BaseModel):
@@ -1764,7 +1765,7 @@ def set_reminder(data: dict | None = None, user: str = Depends(optional_user)):
 
 
 @app.post("/chat/report", status_code=201)
-def report_chat_answer(body: ChatReportRequest, user: str = Depends(current_user)):
+def report_chat_answer(body: ChatReportRequest, user: str = Depends(require_user)):
     answer = body.answer.strip()
     if not answer:
         raise HTTPException(status_code=422, detail="answer is required")
@@ -1772,6 +1773,16 @@ def report_chat_answer(body: ChatReportRequest, user: str = Depends(current_user
     reason = body.reason.strip() or "inaccurate"
     created_at = date.today().isoformat()
     with get_db() as conn:
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS chat_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                question TEXT NOT NULL,
+                answer TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )"""
+        )
         conn.execute(
             "INSERT INTO chat_reports (user_email, question, answer, reason, created_at) VALUES (?, ?, ?, ?, ?)",
             (user, question, answer, reason, created_at),
@@ -1810,15 +1821,39 @@ def chat_with_coach(body: ChatRequest, user: str = Depends(require_user)):
             detail="LLM service unavailable: LLM_API_KEY is not configured.",
         )
 
+    raw_lang = (body.language or "").strip().lower()[:2]
+    lang = raw_lang if raw_lang in {"tr", "en", "de", "ar", "fr"} else None
+    lang_names = {
+        "tr": "Turkish",
+        "en": "English",
+        "de": "German",
+        "ar": "Arabic",
+        "fr": "French",
+    }
+
+    title_map: dict[str, str] = {}
+    if lang:
+        for preset in EXPLORE_PRESETS:
+            titles = preset.get("titles") or {}
+            localized = titles.get(lang)
+            if localized:
+                for variant in titles.values():
+                    title_map[variant.strip().lower()] = localized
+
     if habits:
         habit_summary = "; ".join(
-            f"{h['title']} (streak: {h['streak']} days, completed: {h['total_completed']})"
+            f"{title_map.get((h['title'] or '').strip().lower(), h['title'])} (streak: {h['streak']} days, completed: {h['total_completed']})"
             for h in habits
         )
     else:
         habit_summary = "No habits recorded yet."
 
-    user_prompt = f"User's habit records: {habit_summary}\nUser's question: {question}"
+    lang_instruction = (
+        f"IMPORTANT: Respond strictly in {lang_names[lang]}. Refer to all habit names in {lang_names[lang]}."
+        if lang
+        else "IMPORTANT: Respond in the exact same language as the user's question and translate any habit names into that language."
+    )
+    user_prompt = f"{lang_instruction}\nUser's habit records: {habit_summary}\nUser's question: {question}"
 
     try:
         answer = _call_gemini(api_key, user_prompt)

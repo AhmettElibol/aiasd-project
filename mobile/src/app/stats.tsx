@@ -44,9 +44,10 @@ export default function StatsScreen() {
   const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
 
-  const lang = (['tr', 'en', 'de', 'ar', 'fr'].includes(i18n.language)
-    ? i18n.language
-    : 'en') as 'tr' | 'en' | 'de' | 'ar' | 'fr';
+  const rawLang = (i18n.language || 'tr').slice(0, 2).toLowerCase();
+  const lang = (['tr', 'en', 'de', 'ar', 'fr'].includes(rawLang)
+    ? rawLang
+    : 'tr') as 'tr' | 'en' | 'de' | 'ar' | 'fr';
 
   const cachedUser = getAuthUser();
   const [userName, setUserName] = useState(cachedUser?.full_name || cachedUser?.username || '');
