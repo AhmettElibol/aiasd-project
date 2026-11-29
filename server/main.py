@@ -1797,123 +1797,136 @@ def chat_with_coach(body: ChatRequest, user: str = Depends(require_user)):
         raise HTTPException(status_code=422, detail="message is required")
 
     today = date.today().isoformat()
-    with get_db() as conn:
-        usage = conn.execute(
-            "SELECT message_count FROM chat_usage WHERE user_email = ? AND usage_date = ?",
-            (user, today),
-        ).fetchone()
-        used_today = usage["message_count"] if usage else 0
-        if used_today >= DAILY_CHAT_LIMIT:
+    try:
+        with get_db() as conn:
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS chat_usage (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_email TEXT NOT NULL,
+                    usage_date TEXT NOT NULL,
+                    message_count INTEGER NOT NULL DEFAULT 0
+                )"""
+            )
+                usage = conn.execute(
+                "SELECT message_count FROM chat_usage WHERE user_email = ? AND usage_date = ?",
+                (user, today),
+            ).fetchone()
+            used_today = usage["message_count"] if usage else 0
+            if used_today >= DAILY_CHAT_LIMIT:
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Daily message limit ({DAILY_CHAT_LIMIT} messages/day) reached.",
+                )
+
+            habits = conn.execute(
+                "SELECT title, streak, total_completed FROM habits WHERE user_email = ?",
+                (user,),
+            ).fetchall()
+
+        api_key = (os.getenv("LLM_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
+        if not api_key:
             raise HTTPException(
-                status_code=429,
-                detail=f"Daily message limit ({DAILY_CHAT_LIMIT} messages/day) reached.",
+                status_code=503,
+                detail="LLM service unavailable: LLM_API_KEY is not configured.",
             )
 
-        habits = conn.execute(
-            "SELECT title, streak, total_completed FROM habits WHERE user_email = ?",
-            (user,),
-        ).fetchall()
-
-    api_key = (os.getenv("LLM_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
-    if not api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="LLM service unavailable: LLM_API_KEY is not configured.",
-        )
-
-    raw_lang = (body.language or "").strip().lower()[:2]
-    lang = raw_lang if raw_lang in {"tr", "en", "de", "ar", "fr"} else None
-    lang_names = {
-        "tr": "Turkish",
-        "en": "English",
-        "de": "German",
-        "ar": "Arabic",
-        "fr": "French",
-    }
-
-    title_map: dict[str, str] = {}
-    if lang:
-        for preset in EXPLORE_PRESETS:
-            titles = preset.get("titles") or {}
-            localized = titles.get(lang)
-            if localized:
-                for variant in titles.values():
-                    title_map[variant.strip().lower()] = localized
-
-    if habits:
-        habit_summary = "; ".join(
-            f"{title_map.get((h['title'] or '').strip().lower(), h['title'])} (streak: {h['streak']} days, completed: {h['total_completed']})"
-            for h in habits
-        )
-    else:
-        habit_summary = "No habits recorded yet."
-
-    lang_instruction = (
-        f"IMPORTANT: Respond strictly in {lang_names[lang]}. Refer to all habit names in {lang_names[lang]}."
-        if lang
-        else "IMPORTANT: Respond in the exact same language as the user's question and translate any habit names into that language."
-    )
-    user_prompt = f"{lang_instruction}\nUser's habit records: {habit_summary}\nUser's question: {question}"
-
-    try:
-        answer = _call_gemini(api_key, user_prompt)
-    except Exception:
-        top_habit = (
-            title_map.get((habits[0]["title"] or "").strip().lower(), habits[0]["title"])
-            if habits
-            else None
-        )
-        fallback_replies = {
-            "tr": (
-                f"Mevcut kay?tlar?na g?re '{top_habit}' al??kanl???nla harika bir temel olu?turmu?sun. "
-                "Bu hafta serini korumak i?in her g?n ayn? saatte 15-20 dakikal?k sabit bir blok ay?r ve tamamlad???n her g?n? hemen i?aretle."
-                if top_habit
-                else "Hedeflerine ula?mak i?in g?nde 15-20 dakikal?k k???k ama d?zenli bir al??kanl?kla ba?la ve her g?n ayn? saatte uygula."
-            ),
-            "en": (
-                f"Based on your records, '{top_habit}' is a strong anchor. "
-                "Keep a fixed 15-20 minute daily slot at the same time each day to protect your streak."
-                if top_habit
-                else "Start with one small 15-20 minute daily habit at a consistent time each day to build momentum."
-            ),
-            "de": (
-                f"Basierend auf deinen Daten ist '{top_habit}' ein starker Anker. "
-                "Halte t?glich ein festes Zeitfenster von 15-20 Minuten ein, um deine Serie zu sch?tzen."
-                if top_habit
-                else "Starte mit einer kleinen t?glichen Gewohnheit von 15-20 Minuten zur gleichen Uhrzeit."
-            ),
-            "ar": (
-                f"????? ??? ??????? ????? ???? '{top_habit}' ???? ?????? ????. "
-                "??? 15-20 ????? ?????? ?? ??? ????? ?????? ??? ??????."
-                if top_habit
-                else "???? ????? ????? ????? ???? 15-20 ????? ?? ??? ????? ?? ???."
-            ),
-            "fr": (
-                f"D'apr?s tes donn?es, '{top_habit}' est une excellente base. "
-                "Garde un cr?neau fixe de 15 ? 20 minutes chaque jour ? la m?me heure pour prot?ger ta s?rie."
-                if top_habit
-                else "Commence par une petite habitude quotidienne de 15 ? 20 minutes ? heure fixe."
-            ),
+        raw_lang = (body.language or "").strip().lower()[:2]
+        lang = raw_lang if raw_lang in {"tr", "en", "de", "ar", "fr"} else None
+        lang_names = {
+            "tr": "Turkish",
+            "en": "English",
+            "de": "German",
+            "ar": "Arabic",
+            "fr": "French",
         }
-        answer = fallback_replies.get(lang or "tr", fallback_replies["tr"])
 
-    new_count = used_today + 1
-    with get_db() as conn:
-        if usage:
-            conn.execute(
-                "UPDATE chat_usage SET message_count = ? WHERE user_email = ? AND usage_date = ?",
-                (new_count, user, today),
+        title_map: dict[str, str] = {}
+        if lang:
+            for preset in EXPLORE_PRESETS:
+                titles = preset.get("titles") or {}
+                localized = titles.get(lang)
+                if localized:
+                    for variant in titles.values():
+                        title_map[variant.strip().lower()] = localized
+
+        if habits:
+            habit_summary = "; ".join(
+                f"{title_map.get((h['title'] or '').strip().lower(), h['title'])} (streak: {h['streak']} days, completed: {h['total_completed']})"
+                for h in habits
             )
         else:
-            conn.execute(
-                "INSERT INTO chat_usage (user_email, usage_date, message_count) VALUES (?, ?, ?)",
-                (user, today, new_count),
-            )
+            habit_summary = "No habits recorded yet."
 
-    return {
-        "answer": answer,
-        "remaining_today": DAILY_CHAT_LIMIT - new_count,
-    }
+        lang_instruction = (
+            f"IMPORTANT: Respond strictly in {lang_names[lang]}. Refer to all habit names in {lang_names[lang]}."
+            if lang
+            else "IMPORTANT: Respond in the exact same language as the user's question and translate any habit names into that language."
+        )
+        user_prompt = f"{lang_instruction}\nUser's habit records: {habit_summary}\nUser's question: {question}"
+
+        try:
+            answer = _call_gemini(api_key, user_prompt)
+        except Exception:
+            top_habit = (
+                title_map.get((habits[0]["title"] or "").strip().lower(), habits[0]["title"])
+                if habits
+                else None
+            )
+            fallback_replies = {
+                "tr": (
+                    f"Mevcut kay?tlar?na g?re '{top_habit}' al??kanl???nla harika bir temel olu?turmu?sun. "
+                    "Bu hafta serini korumak i?in her g?n ayn? saatte 15-20 dakikal?k sabit bir blok ay?r ve tamamlad???n her g?n? hemen i?aretle."
+                    if top_habit
+                    else "Hedeflerine ula?mak i?in g?nde 15-20 dakikal?k k???k ama d?zenli bir al??kanl?kla ba?la ve her g?n ayn? saatte uygula."
+                ),
+                "en": (
+                    f"Based on your records, '{top_habit}' is a strong anchor. "
+                    "Keep a fixed 15-20 minute daily slot at the same time each day to protect your streak."
+                    if top_habit
+                    else "Start with one small 15-20 minute daily habit at a consistent time each day to build momentum."
+                ),
+                "de": (
+                    f"Basierend auf deinen Daten ist '{top_habit}' ein starker Anker. "
+                    "Halte t?glich ein festes Zeitfenster von 15-20 Minuten ein, um deine Serie zu sch?tzen."
+                    if top_habit
+                    else "Starte mit einer kleinen t?glichen Gewohnheit von 15-20 Minuten zur gleichen Uhrzeit."
+                ),
+                "ar": (
+                    f"????? ??? ??????? ????? ???? '{top_habit}' ???? ?????? ????. "
+                    "??? 15-20 ????? ?????? ?? ??? ????? ?????? ??? ??????."
+                    if top_habit
+                    else "???? ????? ????? ????? ???? 15-20 ????? ?? ??? ????? ?? ???."
+                ),
+                "fr": (
+                    f"D'apr?s tes donn?es, '{top_habit}' est une excellente base. "
+                    "Garde un cr?neau fixe de 15 ? 20 minutes chaque jour ? la m?me heure pour prot?ger ta s?rie."
+                    if top_habit
+                    else "Commence par une petite habitude quotidienne de 15 ? 20 minutes ? heure fixe."
+                ),
+            }
+            answer = fallback_replies.get(lang or "tr", fallback_replies["tr"])
+
+        new_count = used_today + 1
+        with get_db() as conn:
+            if usage:
+                conn.execute(
+                    "UPDATE chat_usage SET message_count = ? WHERE user_email = ? AND usage_date = ?",
+                    (new_count, user, today),
+                )
+            else:
+                conn.execute(
+                    "INSERT INTO chat_usage (user_email, usage_date, message_count) VALUES (?, ?, ?)",
+                    (user, today, new_count),
+                )
+
+        return {
+            "answer": answer,
+            "remaining_today": DAILY_CHAT_LIMIT - new_count,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Chat error: {type(exc).__name__}: {exc}")
 
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_ROOT)), name="uploads")
