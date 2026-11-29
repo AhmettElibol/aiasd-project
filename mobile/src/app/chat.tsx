@@ -1,6 +1,7 @@
 // serves: REQ-009
 // POST /chat
-import React, { useState, useRef, ComponentRef } from 'react';
+// POST /chat/report
+import React, { useState, useRef, useEffect, ComponentRef } from 'react';
 import {
   View,
   Text,
@@ -10,14 +11,16 @@ import {
   StyleSheet,
   ActivityIndicator,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { getAuthToken } from '@/constants/auth';
 import { useTheme } from '../context/ThemeContext';
 
-const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aiasd-project-hlx6.onrender.com';
 
 interface ChatMessage {
   id: string;
@@ -27,29 +30,34 @@ interface ChatMessage {
   reported?: boolean;
 }
 
+// Sekmeler arasi geciste konusmanin kaybolmamasi icin kalici bellek deposu
+let persistedHistory: ChatMessage[] = [];
+let persistedRemaining: number | null = null;
+let persistedToken: string | null = null;
+
 const QUICK_PROMPTS: Record<'tr' | 'en' | 'de' | 'ar' | 'fr', string[]> = {
   tr: [
-    'Bu hafta çalışma serimi nasıl koruyabilirim?',
-    'En zayıf alışkanlığım için tavsiye ver.',
-    'Bugünkü hedeflerim için kısa bir plan yap.',
+    'Bu hafta \u00e7al\u0131\u015fma serimi nas\u0131l koruyabilirim?',
+    'En zay\u0131f al\u0131\u015fkanl\u0131\u011f\u0131m i\u00e7in tavsiye ver.',
+    'Bug\u00fcnk\u00fc hedeflerim i\u00e7in k\u0131sa bir plan yap.',
   ],
   en: [
     'How can I protect my study streak this week?',
     'Give me advice for my weakest habit.',
-    'Create a quick plan for today’s goals.',
+    "Create a quick plan for today's goals.",
   ],
   de: [
     'Wie kann ich meine Lernserie diese Woche halten?',
-    'Gib mir Tipps für meine schwächste Gewohnheit.',
-    'Erstelle einen kurzen Plan für heute.',
+    'Gib mir Tipps f\u00fcr meine schw\u00e4chste Gewohnheit.',
+    'Erstelle einen kurzen Plan f\u00fcr heute.',
   ],
   ar: [
-    'كيف أحافظ على سلسلة دراستي هذا الأسبوع؟',
-    'أعطني نصيحة لأضعف عادة لدي.',
-    'ضع خطة سريعة لأهداف اليوم.',
+    '\u0643\u064a\u0641 \u0623\u062d\u0627\u0641\u0638 \u0639\u0644\u0649 \u0633\u0644\u0633\u0644\u0629 \u062f\u0631\u0627\u0633\u062a\u064a \u0647\u0630\u0627 \u0627\u0644\u0623\u0633\u0628\u0648\u0639\u061f',
+    '\u0623\u0639\u0637\u0646\u064a \u0646\u0635\u064a\u062d\u0629 \u0644\u0623\u0636\u0639\u0641 \u0639\u0627\u062f\u0629 \u0644\u062f\u064a.',
+    '\u0636\u0639 \u062e\u0637\u0629 \u0633\u0631\u064a\u0639\u0629 \u0644\u0623\u0647\u062f\u0627\u0641 \u0627\u0644\u064a\u0648\u0645.',
   ],
   fr: [
-    'Comment maintenir ma série d’étude cette semaine ?',
+    "Comment maintenir ma s\u00e9rie d'\u00e9tude cette semaine ?",
     'Donne-moi un conseil pour mon habitude la plus faible.',
     'Fais un plan rapide pour mes objectifs du jour.',
   ],
@@ -59,42 +67,56 @@ export default function ChatScreen() {
   const { colors, isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const tabBarHeight = 64;
+
+  const currentToken = getAuthToken();
+  if (currentToken !== persistedToken) {
+    persistedToken = currentToken;
+    persistedHistory = [];
+    persistedRemaining = null;
+  }
 
   const lang = (['tr', 'en', 'de', 'ar', 'fr'].includes(i18n.language)
     ? i18n.language
     : 'en') as 'tr' | 'en' | 'de' | 'ar' | 'fr';
 
   const [message, setMessage] = useState('');
-  const [history, setHistory] = useState<ChatMessage[]>([]);
+  const [history, setHistory] = useState<ChatMessage[]>(persistedHistory);
   const [errorMsg, setErrorMsg] = useState('');
-  const [remainingToday, setRemainingToday] = useState<number | null>(null);
+  const [remainingToday, setRemainingToday] = useState<number | null>(persistedRemaining);
   const [loading, setLoading] = useState(false);
+  const [reportingId, setReportingId] = useState<string | null>(null);
+  const [androidKeyboardOffset, setAndroidKeyboardOffset] = useState(0);
 
-  const handleReport = async (item: ChatMessage) => {
-    const token = getAuthToken();
-    if (!token || item.reported) return;
-    try {
-      const res = await fetch(`${SERVER_URL}/chat/report`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          question: item.question,
-          answer: item.answer,
-          reason: 'inaccurate',
-        }),
-      });
-      if (res.ok) {
-        setHistory((prev) =>
-          prev.map((m) => (m.id === item.id ? { ...m, reported: true } : m))
-        );
-      }
-    } catch {
-      setErrorMsg('Could not send report. Please try again.');
-    }
-  };
+  useEffect(() => {
+    persistedHistory = history;
+  }, [history]);
+
+  useEffect(() => {
+    persistedRemaining = remainingToday;
+  }, [remainingToday]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
+      const kbHeight = e.endCoordinates?.height ?? 0;
+      const netOffset = Math.max(0, kbHeight - tabBarHeight);
+      setAndroidKeyboardOffset(netOffset);
+      setTimeout(() => {
+        scrollRef.current?.scrollToEnd({ animated: true });
+      }, 80);
+    });
+
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setAndroidKeyboardOffset(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [tabBarHeight]);
 
   const formatTime = () => {
     const now = new Date();
@@ -173,10 +195,60 @@ export default function ChatScreen() {
     }
   };
 
+  const handleReport = async (item: ChatMessage) => {
+    if (item.reported || reportingId === item.id) return;
+    const token = getAuthToken();
+    if (!token) {
+      setErrorMsg('401: Please sign in first to report an answer.');
+      return;
+    }
+
+    setReportingId(item.id);
+    try {
+      const res = await fetch(`${SERVER_URL}/chat/report`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          question: item.question,
+          answer: item.answer,
+          reason: 'inaccurate',
+        }),
+      });
+
+      if (res.status === 201 || res.ok) {
+        setHistory((prev) =>
+          prev.map((m) => (m.id === item.id ? { ...m, reported: true } : m))
+        );
+        Alert.alert(
+          lang === 'tr' ? 'Bildirildi' : 'Reported',
+          lang === 'tr'
+            ? 'Yan\u0131t inceleme i\u00e7in kaydedildi.'
+            : 'The AI answer has been reported for review.'
+        );
+      } else {
+        setErrorMsg('Could not report answer. Please try again.');
+      }
+    } catch {
+      setErrorMsg('503: Cannot reach server to submit report.');
+    } finally {
+      setReportingId(null);
+    }
+  };
+
   return (
     <KeyboardAvoidingView
-      style={[styles.screen, { backgroundColor: colors.bg }]}
+      style={[
+        styles.screen,
+        {
+          backgroundColor: colors.bg,
+          paddingBottom: Platform.OS === 'android' ? androidKeyboardOffset : 0,
+        },
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? tabBarHeight : 0}
     >
       {/* TOP COACH HEADER */}
       <View
@@ -240,6 +312,10 @@ export default function ChatScreen() {
         style={styles.chatFeed}
         contentContainerStyle={styles.chatFeedContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() =>
+          scrollRef.current?.scrollToEnd({ animated: true })
+        }
       >
         {/* WELCOME & QUICK PROMPTS */}
         {history.length === 0 ? (
@@ -356,25 +432,40 @@ export default function ChatScreen() {
                 <Text style={[styles.answerText, { color: colors.text }]}>
                   {item.answer}
                 </Text>
-                <TouchableOpacity
-                  style={styles.reportBtn}
-                  onPress={() => handleReport(item)}
-                  disabled={item.reported}
-                >
-                  <Ionicons
-                    name={item.reported ? 'checkmark-circle' : 'flag-outline'}
-                    size={13}
-                    color={item.reported ? '#10b981' : colors.textMuted}
-                  />
-                  <Text
+
+                {/* REPORT ACTION */}
+                <View style={styles.reportRow}>
+                  <TouchableOpacity
                     style={[
-                      styles.reportBtnText,
-                      { color: item.reported ? '#10b981' : colors.textMuted },
+                      styles.reportBtn,
+                      {
+                        borderColor: item.reported
+                          ? 'rgba(16, 185, 129, 0.4)'
+                          : colors.border,
+                        backgroundColor: item.reported
+                          ? 'rgba(16, 185, 129, 0.12)'
+                          : 'transparent',
+                      },
                     ]}
+                    onPress={() => handleReport(item)}
+                    disabled={item.reported || reportingId === item.id}
+                    activeOpacity={0.75}
                   >
-                    {item.reported ? 'Reported' : 'Report'}
-                  </Text>
-                </TouchableOpacity>
+                    <Ionicons
+                      name={item.reported ? 'checkmark-circle' : 'flag-outline'}
+                      size={12}
+                      color={item.reported ? '#10b981' : colors.textMuted}
+                    />
+                    <Text
+                      style={[
+                        styles.reportBtnText,
+                        { color: item.reported ? '#10b981' : colors.textMuted },
+                      ]}
+                    >
+                      {item.reported ? 'Reported' : 'Report'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
           </View>
@@ -448,6 +539,11 @@ export default function ChatScreen() {
             onChangeText={(text) => {
               setMessage(text);
               if (errorMsg) setErrorMsg('');
+            }}
+            onFocus={() => {
+              setTimeout(() => {
+                scrollRef.current?.scrollToEnd({ animated: true });
+              }, 150);
             }}
             multiline
             maxLength={500}
@@ -665,14 +761,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
   },
+  reportRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 10,
+  },
   reportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-end',
     gap: 4,
-    marginTop: 8,
-    paddingVertical: 3,
-    paddingHorizontal: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: 10,
+    borderWidth: 1,
   },
   reportBtnText: {
     fontSize: 11,

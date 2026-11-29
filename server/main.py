@@ -620,6 +620,51 @@ def login_user(body: LoginRequest):
     }
 
 
+def _send_reset_email(to_email: str, code: str) -> None:
+    api_key = os.getenv("BREVO_API_KEY", "").strip()
+    sender_email = os.getenv("SENDER_EMAIL", "habittribe.destek@gmail.com").strip()
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="E-posta servisi yapilandirilmamis (BREVO_API_KEY eksik).",
+        )
+
+    payload = json.dumps({
+        "sender": {"name": "HabitTribe Destek", "email": sender_email},
+        "replyTo": {"email": sender_email, "name": "HabitTribe Destek"},
+        "to": [{"email": to_email}],
+        "subject": f"HabitTribe Sifre Sifirlama Kodunuz: {code}",
+        "htmlContent": (
+            f"<div style='font-family:sans-serif;padding:20px'>"
+            f"<h2>HabitTribe Sifre Sifirlama</h2>"
+            f"<p>Sifrenizi sifirlamak icin 4 haneli dogrulama kodunuz:</p>"
+            f"<h1 style='letter-spacing:6px;color:#4f46e5'>{code}</h1>"
+            f"<p>Bu islemi siz yapmadiysaniz bu e-postayi dikkate almayin.</p>"
+            f"</div>"
+        ),
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201, 202):
+                raise HTTPException(status_code=502, detail="Dogrulama e-postasi gonderilemedi.")
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")
+        raise HTTPException(status_code=502, detail=f"E-posta servisi hatasi: {err_body}") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="E-posta sunucusuna ulasilamadi.") from exc
+
+
 @app.post("/auth/forgot-password")
 def forgot_password(body: ForgotPasswordRequest):
     email = body.email.strip().lower()
@@ -630,26 +675,26 @@ def forgot_password(body: ForgotPasswordRequest):
         if not row:
             raise HTTPException(
                 status_code=404,
-                detail="Bu e-posta adresine ait kayıtlı hesap bulunamadı.",
+                detail="Bu e-posta adresine ait kayitli hesap bulunamadi.",
             )
 
         reset_code = f"{secrets.randbelow(9000) + 1000}"
+        _send_reset_email(email, reset_code)
         conn.execute(
             "UPDATE users SET reset_code = ? WHERE email = ?",
             (reset_code, email),
         )
 
     try:
-        CODE_FILE_PATH.write_text(f"{email}: {reset_code}\n", encoding="utf-8")
+        CODE_FILE_PATH.write_text(f"{email}: {reset_code}
+", encoding="utf-8")
     except OSError:
         pass
 
     return {
         "status": "sent",
         "message": "Verification code sent to your email.",
-        "dev_code": reset_code,
     }
-
 
 @app.post("/auth/reset-password")
 def reset_password(body: ResetPasswordRequest):
