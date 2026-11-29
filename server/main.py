@@ -686,8 +686,7 @@ def forgot_password(body: ForgotPasswordRequest):
         )
 
     try:
-        CODE_FILE_PATH.write_text(f"{email}: {reset_code}
-", encoding="utf-8")
+        CODE_FILE_PATH.write_text(f"{email}: {reset_code}\n", encoding="utf-8")
     except OSError:
         pass
 
