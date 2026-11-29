@@ -1849,13 +1849,6 @@ def _chat_with_coach_impl(body: ChatRequest, user: str):
     }
 
     title_map: dict[str, str] = {}
-    if lang:
-        for preset in EXPLORE_PRESETS:
-            titles = preset.get("titles") or {}
-            localized = titles.get(lang)
-            if localized:
-                for variant in titles.values():
-                    title_map[variant.strip().lower()] = localized
 
     if habits:
         habit_summary = "; ".join(
