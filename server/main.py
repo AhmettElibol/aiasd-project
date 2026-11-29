@@ -1775,7 +1775,7 @@ def report_chat_answer(body: ChatReportRequest, user: str = Depends(require_user
     with get_db() as conn:
         conn.execute(
             """CREATE TABLE IF NOT EXISTS chat_reports (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id SERIAL PRIMARY KEY,
                 user_email TEXT NOT NULL,
                 question TEXT NOT NULL,
                 answer TEXT NOT NULL,
@@ -1809,10 +1809,10 @@ def _chat_with_coach_impl(body: ChatRequest, user: str):
     with get_db() as conn:
         conn.execute(
             """CREATE TABLE IF NOT EXISTS chat_usage (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_email TEXT NOT NULL,
                 usage_date TEXT NOT NULL,
-                message_count INTEGER NOT NULL DEFAULT 0
+                message_count INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (user_email, usage_date)
             )"""
         )
         usage = conn.execute(
