@@ -23,6 +23,7 @@ load_dotenv()
 load_dotenv(Path(__file__).with_name(".env"))
 
 app = FastAPI(title="HabitTribe API")
+print("DEBUG REVIEW:", repr(os.environ.get("AIASD_REVIEW_EMAIL")), repr(os.environ.get("AIASD_REVIEW_CODE")))
 app.include_router(course_login_router)
 
 app.add_middleware(
