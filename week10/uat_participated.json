@@ -1,0 +1,11 @@
+{
+  "week": 10,
+  "participated": [
+    {
+      "owner": "220504026",
+      "device": "Lenovo Tab M10, Android 16",
+      "uats": ["UAT-01", "UAT-02", "UAT-03"],
+      "note": "The login flow and main task creation were clear and responsive, while the secondary settings menu took a moment to locate."
+    }
+  ]
+}

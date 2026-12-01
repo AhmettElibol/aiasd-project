@@ -1,0 +1,40 @@
+{
+  "week": 10,
+  "scenarios": [
+    {
+      "id": "UAT-01",
+      "category": "core",
+      "req": "REQ-003",
+      "task": "You want to start tracking a new daily study goal and record that you finished it today.",
+      "done_when": "The user signs in, creates a new daily habit goal, marks it as completed, and sees the active streak increase by one."
+    },
+    {
+      "id": "UAT-02",
+      "category": "account",
+      "req": "REQ-001",
+      "task": "You are using the app for the first time and want to sign in with your e-mail address without setting a password.",
+      "done_when": "The user enters their e-mail address, receives the 4-digit verification code within one minute, and enters the main screen."
+    },
+    {
+      "id": "UAT-03",
+      "category": "feature",
+      "req": "REQ-002",
+      "task": "You want to add a second daily habit to your routine so you can track both goals separately.",
+      "done_when": "The new habit goal is saved and appears immediately in the user's active habit list."
+    },
+    {
+      "id": "UAT-04",
+      "category": "chatbot",
+      "req": "REQ-009",
+      "task": "You want personalized advice from the AI coach on how to keep your current habit streak going this week.",
+      "done_when": "The AI coach replies with routine advice grounded in the user's own habit and streak records."
+    },
+    {
+      "id": "UAT-05",
+      "category": "error",
+      "req": "REQ-001",
+      "task": "You accidentally type a wrong 4-digit code while trying to sign in with your e-mail.",
+      "done_when": "The app refuses the login and displays a clear error message without crashing."
+    }
+  ]
+}

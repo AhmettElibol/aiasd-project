@@ -1,0 +1,37 @@
+{
+  "week": 10,
+  "runs": [
+    {
+      "uat": "UAT-01",
+      "participant": "220504026",
+      "kind": "rehearsal",
+      "device": "Xiaomi 17T, Android 16",
+      "version": "1.0.3",
+      "result": "done",
+      "minutes": 2,
+      "note": "Created a new daily study goal, marked it as completed, and verified that the active streak increased by one."
+    },
+    {
+      "uat": "UAT-02",
+      "participant": "220504026",
+      "kind": "rehearsal",
+      "device": "Xiaomi 17T, Android 16",
+      "version": "1.0.3",
+      "result": "done",
+      "minutes": 1,
+      "note": "Entered their e-mail address, received the 4-digit verification code within one minute, and signed in to the main screen.",
+      "evidence": "uat/220504026_UAT-02.png"
+    },
+    {
+      "uat": "UAT-04",
+      "participant": "220504026",
+      "kind": "rehearsal",
+      "device": "Xiaomi 17T, Android 16",
+      "version": "1.0.3",
+      "result": "done",
+      "minutes": 2,
+      "note": "Asked the AI coach for routine advice and received personalized suggestions based on their active streak.",
+      "evidence": "uat/220504026_UAT-04.png"
+    }
+  ]
+}
