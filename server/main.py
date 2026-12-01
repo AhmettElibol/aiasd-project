@@ -23,8 +23,6 @@ load_dotenv()
 load_dotenv(Path(__file__).with_name(".env"))
 
 app = FastAPI(title="HabitTribe API")
-from server import course_login as _cl
-print("DEBUG CL:", _cl._review_account(), [r.path for r in _cl.router.routes])
 app.include_router(course_login_router)
 
 app.add_middleware(
