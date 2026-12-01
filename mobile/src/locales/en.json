@@ -30,10 +30,14 @@
     "hasAccount": "Already have an account? Sign In",
     "usernameLabel": "Username",
     "backToSignIn": "Back To Sign In",
-    "desc": "Desc",
+    "desc": "Enter the 4-digit verification code sent to your e-mail.",
     "usernamePlaceholder": "Username Placeholder",
     "verifyBtn": "Verify Btn",
-    "verifyTitle": "Verify Title"
+    "verifyTitle": "Verify Title",
+    "signInTitle": "Sign in with E-mail",
+    "emailHint": "Enter your e-mail address to receive a 4-digit verification code.",
+    "continueBtn": "Continue",
+    "demoBtn": "Demo (Review Account)"
   },
   "code": {
     "title": "Verification Code",

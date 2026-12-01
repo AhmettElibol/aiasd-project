@@ -30,10 +30,14 @@
     "hasAccount": "لديك حساب بالفعل؟ تسجيل الدخول",
     "usernameLabel": "اسم المستخدم",
     "backToSignIn": "Back To Sign In",
-    "desc": "Desc",
+    "desc": "أدخل رمز التحقق المكون من 4 أرقام المرسل إلى بريدك.",
     "usernamePlaceholder": "Username Placeholder",
     "verifyBtn": "Verify Btn",
-    "verifyTitle": "Verify Title"
+    "verifyTitle": "Verify Title",
+    "signInTitle": "تسجيل الدخول بالبريد الإلكتروني",
+    "emailHint": "أدخل بريدك الإلكتروني لتلقي رمز التحقق المكون من 4 أرقام.",
+    "continueBtn": "متابعة",
+    "demoBtn": "تجريبي (حساب المراجعة)"
   },
   "code": {
     "title": "رمز التحقق",

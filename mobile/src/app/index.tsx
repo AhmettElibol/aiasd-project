@@ -1,3 +1,5 @@
+// serves: REQ-001
+// POST /auth/code
 import { BrandLogo } from '../components/BrandLogo';
 import React, { useState } from 'react';
 import {
@@ -18,144 +20,85 @@ import { useTheme } from '../context/ThemeContext';
 import { LANGUAGES } from '../i18n';
 import { API_URL, setAuthToken, setAuthUser } from '@/constants/auth';
 
-type AuthMode = 'login' | 'register' | 'forgot';
+const DEMO_EMAIL = process.env.EXPO_PUBLIC_REVIEW_EMAIL || 'habittribe.destek@gmail.com';
+const DEMO_CODE = process.env.EXPO_PUBLIC_REVIEW_CODE || '4829';
 
-export default function AuthScreen() {
+export default function CourseLoginScreen() {
   const router = useRouter();
   const { colors, isDark, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
 
-  const [mode, setMode] = useState<AuthMode>('login');
-  const [username, setUsername] = useState('');
-  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [resetCode, setResetCode] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [resetStep, setResetStep] = useState<'email' | 'verify'>('email');
-
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState('');
-  const [infoMsg, setInfoMsg] = useState('');
 
-  const switchMode = (nextMode: AuthMode) => {
-    setMode(nextMode);
+  const handleSendCode = async () => {
     setError('');
-    setInfoMsg('');
-    setResetStep('email');
-  };
-
-  const handleSubmit = async () => {
-    setError('');
-    setInfoMsg('');
-
     const cleanEmail = email.trim().toLowerCase();
-    const cleanUsername = username.trim();
-    const cleanFullName = fullName.trim();
+    if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+      setError('Please enter a valid e-mail address.');
+      return;
+    }
 
-    if (mode === 'login') {
-      if (!cleanEmail.includes('@') || password.length < 4) {
-        setError('Geçerli bir e-posta ve en az 4 karakterli şifre girin.');
-        return;
-      }
-    } else if (mode === 'register') {
-      if (cleanUsername.length < 3 || !cleanFullName || !cleanEmail.includes('@') || password.length < 4) {
-        setError('Kullanıcı adı (en az 3 karakter), ad soyad, geçerli e-posta ve en az 4 karakterli şifre zorunludur.');
-        return;
-      }
-    } else if (mode === 'forgot') {
-      if (!cleanEmail.includes('@')) {
-        setError('Lütfen geçerli bir e-posta adresi girin.');
-        return;
-      }
+    if (cleanEmail === DEMO_EMAIL.toLowerCase()) {
+      router.push({ pathname: '/code', params: { email: cleanEmail } });
+      return;
     }
 
     setLoading(true);
     try {
-      if (mode === 'login') {
-        const res = await fetch(`${API_URL}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleanEmail, password }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setError(data.detail || 'Giriş başarısız.');
-          return;
-        }
-        setAuthToken(data.access_token || data.token || 'session-token');
-        setAuthUser({
-          id: data.user?.id,
-          username: data.user?.username || cleanEmail.split('@')[0],
-          full_name: data.user?.full_name || data.user?.name || cleanEmail.split('@')[0],
-          email: data.user?.email || cleanEmail,
-          avatar_url: data.user?.avatar_url || null,
-        });
-        router.replace('/home');
-      } else if (mode === 'register') {
-        const res = await fetch(`${API_URL}/auth/register`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: cleanUsername,
-            full_name: cleanFullName,
-            email: cleanEmail,
-            password,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setError(data.detail || 'Kayıt işlemi başarısız.');
-          return;
-        }
-        setAuthToken(data.access_token || data.token || 'session-token');
-        setAuthUser({
-          id: data.user?.id,
-          username: data.user?.username || cleanUsername,
-          full_name: data.user?.full_name || cleanFullName,
-          email: data.user?.email || cleanEmail,
-          avatar_url: data.user?.avatar_url || null,
-        });
-        router.replace('/home');
-      } else if (mode === 'forgot') {
-        if (resetStep === 'email') {
-          const res = await fetch(`${API_URL}/auth/forgot-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: cleanEmail }),
-          });
-          const data = await res.json();
-          if (!res.ok) {
-            setError(data.detail || 'Kod gönderilemedi.');
-            return;
-          }
-          setResetStep('verify');
-          setInfoMsg(t('auth.codeSentHint'));
-        } else {
-          const res = await fetch(`${API_URL}/auth/reset-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: cleanEmail,
-              code: resetCode.trim(),
-              new_password: newPassword,
-            }),
-          });
-          const data = await res.json();
-          if (!res.ok) {
-            setError(data.detail || 'Şifre güncellenemedi.');
-            return;
-          }
-          setMode('login');
-          setPassword('');
-          setInfoMsg(t('auth.passwordResetSuccess'));
-        }
+      const res = await fetch(`${API_URL}/auth/code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.detail || 'Could not send verification code.');
+        return;
       }
+      router.push({ pathname: '/code', params: { email: cleanEmail } });
     } catch {
-      setError('Sunucuya bağlanılamadı.');
+      setError('Cannot reach server. Check your internet connection and try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setError('');
+    setDemoLoading(true);
+    try {
+      await fetch(`${API_URL}/auth/code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: DEMO_EMAIL }),
+      }).catch(() => null);
+
+      const res = await fetch(`${API_URL}/auth/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: DEMO_EMAIL, code: DEMO_CODE }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && (data.access_token || data.token)) {
+        setAuthToken(data.access_token || data.token);
+        setAuthUser({
+          username: DEMO_EMAIL.split('@')[0],
+          full_name: 'HabitTribe Reviewer',
+          email: DEMO_EMAIL,
+          avatar_url: null,
+        });
+        router.replace('/home');
+      } else {
+        setEmail(DEMO_EMAIL);
+        router.push({ pathname: '/code', params: { email: DEMO_EMAIL } });
+      }
+    } catch {
+      setError('Cannot reach server for Demo sign-in.');
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -165,22 +108,21 @@ export default function AuthScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
-        contentContainerStyle={[styles.scrollContainer, { backgroundColor: colors.bg }]}
+        contentContainerStyle={styles.scrollContainer}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Üst Dil ve Tema Çubuğu */}
         <View style={styles.topBar}>
           <View style={styles.langRow}>
             {LANGUAGES.map((lang) => {
-              const selected = i18n.language === lang.code;
+              const active = i18n.language === lang.code;
               return (
                 <TouchableOpacity
                   key={lang.code}
                   style={[
                     styles.flagBtn,
                     {
-                      backgroundColor: colors.cardBg,
-                      borderColor: selected ? colors.primary : colors.border,
+                      backgroundColor: colors.cardInnerBg,
+                      borderColor: active ? colors.primary : colors.border,
                     },
                   ]}
                   onPress={() => i18n.changeLanguage(lang.code)}
@@ -194,19 +136,18 @@ export default function AuthScreen() {
           <TouchableOpacity
             style={[
               styles.themeBtn,
-              { backgroundColor: colors.cardBg, borderColor: colors.border },
+              { backgroundColor: colors.cardInnerBg, borderColor: colors.border },
             ]}
             onPress={toggleTheme}
           >
             <Ionicons
               name={isDark ? 'sunny' : 'moon'}
               size={18}
-              color={isDark ? '#facc15' : colors.primary}
+              color={colors.primary}
             />
           </TouchableOpacity>
         </View>
 
-        {/* Ana Auth Kartı */}
         <View
           style={[
             styles.card,
@@ -214,218 +155,51 @@ export default function AuthScreen() {
           ]}
         >
           <View style={styles.brandHeader}>
-            <BrandLogo size={64} />
+            <BrandLogo size={54} />
             <View style={{ flex: 1 }}>
-              <Text style={[styles.brandTitle, { color: colors.text }]}>HabitTribe</Text>
+              <Text style={[styles.brandTitle, { color: colors.text }]}>
+                HabitTribe
+              </Text>
               <Text style={[styles.brandSubtitle, { color: colors.textMuted }]}>
                 {t('auth.tagline')}
               </Text>
             </View>
           </View>
 
-          {mode !== 'forgot' && (
-            <View style={[styles.tabSwitcher, { backgroundColor: colors.cardInnerBg }]}>
-              <TouchableOpacity
-                style={[
-                  styles.switchTab,
-                  mode === 'login' && { backgroundColor: colors.primary },
-                ]}
-                onPress={() => switchMode('login')}
-              >
-                <Text
-                  style={[
-                    styles.switchTabText,
-                    { color: mode === 'login' ? '#ffffff' : colors.textMuted },
-                  ]}
-                >
-                  {t('auth.signIn')}
-                </Text>
-              </TouchableOpacity>
+          <Text style={[styles.heading, { color: colors.text }]}>
+            {t('auth.signInTitle') || 'Sign in with E-mail'}
+          </Text>
+          <Text style={[styles.subheading, { color: colors.textMuted }]}>
+            {t('auth.emailHint') || 'Enter your e-mail address to receive a 4-digit verification code.'}
+          </Text>
 
-              <TouchableOpacity
-                style={[
-                  styles.switchTab,
-                  mode === 'register' && { backgroundColor: colors.primary },
-                ]}
-                onPress={() => switchMode('register')}
-              >
-                <Text
-                  style={[
-                    styles.switchTabText,
-                    { color: mode === 'register' ? '#ffffff' : colors.textMuted },
-                  ]}
-                >
-                  {t('auth.signUp')}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {mode === 'forgot' && (
-            <View style={{ marginBottom: 16 }}>
-              <Text style={[styles.forgotHeading, { color: colors.text }]}>
-                {t('auth.forgotTitle')}
-              </Text>
-              <Text style={[styles.forgotSub, { color: colors.textMuted }]}>
-                {t('auth.forgotDesc')}
-              </Text>
-            </View>
-          )}
-
-          {/* Kayıt Ol: Kullanıcı Adı & Ad Soyad */}
-          {mode === 'register' && (
-            <>
-              <Text style={[styles.label, { color: colors.text }]}>
-                {t('auth.usernameLabel', 'Kullanıcı Adı')}
-              </Text>
-              <View
-                style={[
-                  styles.inputWrap,
-                  { backgroundColor: colors.cardInnerBg, borderColor: colors.border },
-                ]}
-              >
-                <Ionicons name="at-outline" size={18} color={colors.textMuted} />
-                <TextInput
-                  style={[styles.input, { color: colors.text }]}
-                  placeholder={t('auth.usernamePlaceholder', 'kullanici_adi')}
-                  placeholderTextColor={colors.textMuted}
-                  autoCapitalize="none"
-                  value={username}
-                  onChangeText={setUsername}
-                />
-              </View>
-
-              <Text style={[styles.label, { color: colors.text }]}>
-                {t('auth.nameLabel')}
-              </Text>
-              <View
-                style={[
-                  styles.inputWrap,
-                  { backgroundColor: colors.cardInnerBg, borderColor: colors.border },
-                ]}
-              >
-                <Ionicons name="person-outline" size={18} color={colors.textMuted} />
-                <TextInput
-                  style={[styles.input, { color: colors.text }]}
-                  placeholder={t('auth.namePlaceholder')}
-                  placeholderTextColor={colors.textMuted}
-                  value={fullName}
-                  onChangeText={setFullName}
-                />
-              </View>
-            </>
-          )}
-
-          {/* E-posta Adresi */}
           <Text style={[styles.label, { color: colors.text }]}>
-            {t('auth.emailLabel')}
+            {t('auth.emailLabel') || 'E-mail Address'}
           </Text>
           <View
             style={[
               styles.inputWrap,
-              { backgroundColor: colors.cardInnerBg, borderColor: colors.border },
+              {
+                backgroundColor: colors.cardInnerBg,
+                borderColor: error ? '#ef4444' : colors.border,
+              },
             ]}
           >
             <Ionicons name="mail-outline" size={18} color={colors.textMuted} />
             <TextInput
               style={[styles.input, { color: colors.text }]}
-              placeholder="ornek@mail.com"
+              placeholder="name@example.com"
               placeholderTextColor={colors.textMuted}
+              value={email}
+              onChangeText={(val) => {
+                setEmail(val);
+                setError('');
+              }}
               keyboardType="email-address"
               autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
+              autoCorrect={false}
             />
           </View>
-
-          {/* Şifre (Giriş & Kayıt) */}
-          {mode !== 'forgot' && (
-            <>
-              <Text style={[styles.label, { color: colors.text }]}>
-                {t('auth.passwordLabel')}
-              </Text>
-              <View
-                style={[
-                  styles.inputWrap,
-                  { backgroundColor: colors.cardInnerBg, borderColor: colors.border },
-                ]}
-              >
-                <Ionicons name="lock-closed-outline" size={18} color={colors.textMuted} />
-                <TextInput
-                  style={[styles.input, { color: colors.text }]}
-                  placeholder="••••••••"
-                  placeholderTextColor={colors.textMuted}
-                  secureTextEntry={!showPassword}
-                  value={password}
-                  onChangeText={setPassword}
-                />
-                <TouchableOpacity onPress={() => setShowPassword((prev) => !prev)}>
-                  <Ionicons
-                    name={showPassword ? 'eye-outline' : 'eye-off-outline'}
-                    size={18}
-                    color={colors.textMuted}
-                  />
-                </TouchableOpacity>
-              </View>
-            </>
-          )}
-
-          {/* Şifremi Unuttum Doğrulama Adımı */}
-          {mode === 'forgot' && resetStep === 'verify' && (
-            <>
-              <Text style={[styles.label, { color: colors.text }]}>
-                {t('auth.codeLabel')}
-              </Text>
-              <View
-                style={[
-                  styles.inputWrap,
-                  { backgroundColor: colors.cardInnerBg, borderColor: colors.border },
-                ]}
-              >
-                <Ionicons name="key-outline" size={18} color={colors.textMuted} />
-                <TextInput
-                  style={[styles.input, { color: colors.text }]}
-                  placeholder="1234"
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  value={resetCode}
-                  onChangeText={setResetCode}
-                />
-              </View>
-
-              <Text style={[styles.label, { color: colors.text }]}>
-                {t('auth.newPasswordLabel')}
-              </Text>
-              <View
-                style={[
-                  styles.inputWrap,
-                  { backgroundColor: colors.cardInnerBg, borderColor: colors.border },
-                ]}
-              >
-                <Ionicons name="lock-closed-outline" size={18} color={colors.textMuted} />
-                <TextInput
-                  style={[styles.input, { color: colors.text }]}
-                  placeholder="••••••••"
-                  placeholderTextColor={colors.textMuted}
-                  secureTextEntry
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                />
-              </View>
-            </>
-          )}
-
-          {mode === 'login' && (
-            <TouchableOpacity
-              style={{ alignSelf: 'flex-end', marginBottom: 14 }}
-              onPress={() => switchMode('forgot')}
-            >
-              <Text style={[styles.linkText, { color: colors.primary }]}>
-                {t('auth.forgotLink')}
-              </Text>
-            </TouchableOpacity>
-          )}
 
           {error ? (
             <View style={styles.errorBox}>
@@ -434,46 +208,43 @@ export default function AuthScreen() {
             </View>
           ) : null}
 
-          {infoMsg ? (
-            <View style={styles.infoBox}>
-              <Ionicons name="checkmark-circle" size={16} color="#10b981" />
-              <Text style={styles.infoText}>{infoMsg}</Text>
-            </View>
-          ) : null}
-
           <TouchableOpacity
             style={[styles.submitBtn, { backgroundColor: colors.primary }]}
-            onPress={handleSubmit}
-            disabled={loading}
+            onPress={handleSendCode}
+            disabled={loading || demoLoading}
+            activeOpacity={0.85}
           >
             {loading ? (
               <ActivityIndicator color="#ffffff" />
             ) : (
               <Text style={styles.submitBtnText}>
-                {mode === 'login'
-                  ? t('auth.signIn')
-                  : mode === 'register'
-                  ? t('auth.signUp')
-                  : resetStep === 'email'
-                  ? t('auth.sendResetCode')
-                  : t('auth.resetPasswordBtn')}
+                {t('auth.continueBtn') || 'Continue'}
               </Text>
             )}
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.bottomSwitch}
-            onPress={() =>
-              switchMode(mode === 'login' ? 'register' : 'login')
-            }
+            style={[
+              styles.demoBtn,
+              {
+                borderColor: colors.border,
+                backgroundColor: colors.cardInnerBg,
+              },
+            ]}
+            onPress={handleDemoLogin}
+            disabled={loading || demoLoading}
+            activeOpacity={0.8}
           >
-            <Text style={[styles.bottomSwitchText, { color: colors.textMuted }]}>
-              {mode === 'forgot'
-                ? t('auth.backToLogin')
-                : mode === 'login'
-                ? t('auth.noAccount')
-                : t('auth.hasAccount')}
-            </Text>
+            {demoLoading ? (
+              <ActivityIndicator color={colors.primary} size="small" />
+            ) : (
+              <>
+                <Ionicons name="flash-outline" size={16} color={colors.primary} />
+                <Text style={[styles.demoBtnText, { color: colors.text }]}>
+                  {t('auth.demoBtn')}
+                </Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -485,7 +256,7 @@ const styles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: 52,
+    paddingTop: 58,
     paddingBottom: 32,
   },
   topBar: {
@@ -520,20 +291,13 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 24,
     borderWidth: 1,
-    padding: 22,
+    padding: 24,
   },
   brandHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     marginBottom: 22,
-  },
-  logoBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   brandTitle: {
     fontSize: 22,
@@ -543,29 +307,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  tabSwitcher: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 20,
+  heading: {
+    fontSize: 20,
+    fontWeight: '800',
+    marginBottom: 6,
   },
-  switchTab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 9,
-    alignItems: 'center',
-  },
-  switchTabText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  forgotHeading: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  forgotSub: {
+  subheading: {
     fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 18,
   },
   label: {
     fontSize: 13,
@@ -586,10 +336,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
   },
-  linkText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -601,21 +347,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: '#ef4444',
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
-  },
-  infoBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(16, 185, 129, 0.14)',
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 14,
-  },
-  infoText: {
-    color: '#10b981',
     fontSize: 12,
     fontWeight: '600',
     flex: 1,
@@ -632,12 +363,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
-  bottomSwitch: {
-    marginTop: 18,
+  demoBtn: {
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 12,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
-  bottomSwitchText: {
+  demoBtnText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

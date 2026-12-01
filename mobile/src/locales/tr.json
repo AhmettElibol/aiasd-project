@@ -30,10 +30,14 @@
     "hasAccount": "Zaten hesabın var mı? Giriş Yap",
     "usernameLabel": "Kullanıcı Adı",
     "backToSignIn": "Giriş Ekranına Dön",
-    "desc": "Açıklama",
+    "desc": "E-posta adresinize gönderilen 4 haneli kodu girin.",
     "usernamePlaceholder": "kullanici_adi",
     "verifyBtn": "Doğrula",
-    "verifyTitle": "Doğrulama"
+    "verifyTitle": "Doğrulama",
+    "signInTitle": "E-posta ile Giriş Yap",
+    "emailHint": "4 haneli doğrulama kodunu almak için e-posta adresinizi girin.",
+    "continueBtn": "Devam Et",
+    "demoBtn": "Demo (İnceleme Hesabı)"
   },
   "code": {
     "title": "Doğrulama Kodu",

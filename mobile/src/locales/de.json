@@ -8,7 +8,7 @@
     "profile": "Profil"
   },
   "auth": {
-    "tagline": "Kleine Schritte. Dauerhafte Gewohnheiten.",
+    "tagline": "Kleine Schritte. Bleibende Gewohnheiten.",
     "signIn": "Anmelden",
     "signUp": "Registrieren",
     "forgotTitle": "Passwort vergessen",
@@ -30,10 +30,14 @@
     "hasAccount": "Bereits ein Konto? Anmelden",
     "usernameLabel": "Benutzername",
     "backToSignIn": "Back To Sign In",
-    "desc": "Desc",
+    "desc": "Geben Sie den 4-stelligen Code ein, der an Ihre E-Mail gesendet wurde.",
     "usernamePlaceholder": "Username Placeholder",
     "verifyBtn": "Verify Btn",
-    "verifyTitle": "Verify Title"
+    "verifyTitle": "Verify Title",
+    "signInTitle": "Mit E-Mail anmelden",
+    "emailHint": "Geben Sie Ihre E-Mail-Adresse ein, um einen 4-stelligen Code zu erhalten.",
+    "continueBtn": "Weiter",
+    "demoBtn": "Demo (Prüfkonto)"
   },
   "code": {
     "title": "Bestätigungscode",

@@ -13,10 +13,10 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { setAuthToken } from '@/constants/auth';
+import { API_URL, setAuthToken, setAuthUser } from '@/constants/auth';
 import { useTheme } from '../context/ThemeContext';
 
-const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+const SERVER_URL = API_URL;
 
 export default function CodeVerificationScreen() {
   const router = useRouter();
@@ -51,6 +51,8 @@ export default function CodeVerificationScreen() {
       if (res.ok) {
         const data = await res.json().catch(() => ({}));
         setAuthToken(data.access_token || data.token || '');
+        const cleanMail = (email || '').trim().toLowerCase();
+        setAuthUser({ username: cleanMail.split('@')[0] || 'member', full_name: cleanMail.split('@')[0] || 'Member', email: cleanMail, avatar_url: null });
         setSuccessMsg('Verification successful. Redirecting to your dashboard...');
         setTimeout(() => router.push('/home'), 600);
       } else {
@@ -93,19 +95,7 @@ export default function CodeVerificationScreen() {
           {t('auth.desc')}
         </Text>
 
-        <View
-          style={[
-            styles.testCodeBox,
-            {
-              backgroundColor: isDark ? 'rgba(99, 102, 241, 0.1)' : '#f5f7ff',
-              borderColor: isDark ? 'rgba(99, 102, 241, 0.4)' : '#c7d2fe',
-            },
-          ]}
-        >
-          <Text style={[styles.testCodeText, { color: isDark ? '#a5b4fc' : '#4338ca' }]}>
-            Check <Text style={styles.testCodeBold}>code.txt</Text> in project root for code.
-          </Text>
-        </View>
+
 
         <View style={styles.formGroup}>
           <Text style={[styles.label, { color: colors.text }]}>

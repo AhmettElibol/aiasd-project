@@ -23,6 +23,7 @@ load_dotenv()
 load_dotenv(Path(__file__).with_name(".env"))
 
 app = FastAPI(title="HabitTribe API")
+app.include_router(course_login_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -744,7 +745,6 @@ def get_me(user: str = Depends(require_user)):
     }
 
 
-app.include_router(course_login_router)
 
 
 @app.put("/auth/profile")

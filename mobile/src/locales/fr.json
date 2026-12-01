@@ -30,10 +30,14 @@
     "hasAccount": "Déjà un compte ? Se connecter",
     "usernameLabel": "Nom d'utilisateur",
     "backToSignIn": "Back To Sign In",
-    "desc": "Desc",
+    "desc": "Entrez le code à 4 chiffres envoyé à votre adresse e-mail.",
     "usernamePlaceholder": "Username Placeholder",
     "verifyBtn": "Verify Btn",
-    "verifyTitle": "Verify Title"
+    "verifyTitle": "Verify Title",
+    "signInTitle": "Connexion par e-mail",
+    "emailHint": "Entrez votre adresse e-mail pour recevoir un code à 4 chiffres.",
+    "continueBtn": "Continuer",
+    "demoBtn": "Démo (Compte d'évaluation)"
   },
   "code": {
     "title": "Code de vérification",
