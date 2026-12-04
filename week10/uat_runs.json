@@ -32,6 +32,102 @@
       "minutes": 2,
       "note": "Asked the AI coach for routine advice and received personalized suggestions based on their active streak.",
       "evidence": "uat/220504026_UAT-04.png"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: Erhan B.",
+      "kind": "uat",
+      "device": "Samsung Galaxy S23, Android 14",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 2,
+      "note": "Added a daily study goal, marked it done, and confirmed the active streak moved to 1; noted the flow felt smooth."
+    },
+    {
+      "uat": "UAT-03",
+      "participant": "outside: Erhan B.",
+      "kind": "uat",
+      "device": "Samsung Galaxy S23, Android 14",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 1,
+      "note": "Added a second daily habit and confirmed it was saved and appeared immediately in the active habits list.",
+      "evidence": "uat/outside-erhan-b_UAT-03.png"
+    },
+    {
+      "uat": "UAT-05",
+      "participant": "outside: Erhan B.",
+      "kind": "uat",
+      "device": "Samsung Galaxy S23, Android 14",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 1,
+      "note": "Entered an invalid 4-digit verification code during sign-in; the app rejected the input and showed a clear warning message without crashing.",
+      "evidence": "uat/outside-erhan-b_UAT-05.png"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: Cahit B.",
+      "kind": "uat",
+      "device": "OPPO A91, Android 11",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 2,
+      "note": "Signed in and completed a daily habit to verify that the active streak counter incremented by 1."
+    },
+    {
+      "uat": "UAT-02",
+      "participant": "outside: Cahit B.",
+      "kind": "uat",
+      "device": "OPPO A91, Android 11",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 1,
+      "note": "Entered their email address, received the 4-digit code within one minute, and signed in to the main screen.",
+      "evidence": "uat/outside-cahit-b_UAT-02.png"
+    },
+    {
+      "uat": "UAT-03",
+      "participant": "outside: Cahit B.",
+      "kind": "uat",
+      "device": "OPPO A91, Android 11",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 1,
+      "note": "Created a second daily habit and verified that both habits appeared immediately in the active list.",
+      "evidence": "uat/outside-cahit-b_UAT-03.png"
+    },
+    {
+      "uat": "UAT-01",
+      "participant": "outside: Batuhan Ö.",
+      "kind": "uat",
+      "device": "Samsung Galaxy S24, Android 14",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 2,
+      "note": "Created a new daily habit, checked it off, and confirmed the active streak increased by 1."
+    },
+    {
+      "uat": "UAT-04",
+      "participant": "outside: Batuhan Ö.",
+      "kind": "uat",
+      "device": "Samsung Galaxy S24, Android 14",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 2,
+      "note": "Asked the AI coach for advice on maintaining their streak and received personalized routine recommendations.",
+      "evidence": "uat/outside-batuhan-o_UAT-04.png"
+    },
+    {
+      "uat": "UAT-05",
+      "participant": "outside: Batuhan Ö.",
+      "kind": "uat",
+      "device": "Samsung Galaxy S24, Android 14",
+      "version": "1.0.1",
+      "result": "done",
+      "minutes": 1,
+      "note": "Entered a wrong 4-digit code at login; the app rejected the attempt and displayed a clear error message without crashing.",
+      "evidence": "uat/outside-batuhan-o_UAT-05.png"
     }
   ]
 }

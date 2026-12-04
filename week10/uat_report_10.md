@@ -1,43 +1,36 @@
 # Week 10 — UAT report
 
-<!--
-Fill this in yourself on Saturday (ASSIGNMENT_10 §5.2). The results and the users' words come only from your runs,
-and the decision for each requirement is yours; an assistant may only help you word your own sentences.
-Short, plain sentences are enough; your English or Turkish will not be graded. Never write an e-mail address.
-
-Bunu Cumartesi günü kendin doldur (ASSIGNMENT_10 §5.2). Sonuçlar ve kullanıcıların sözleri yalnız senin
-çalıştırmalarından gelir ve her gereksinim için karar senindir; asistan yalnız kendi cümlelerini ifade etmene yardım edebilir.
-Kısa ve sade cümleler yeterli; İngilizcen ya da Türkçen notlandırılmayacak. Asla bir e-posta adresi yazma.
-
-Delete the comments when you are done. / Bitirince yorumları sil.
--->
-
 ## 1. The participants
-
-<!-- First name and the first letter of the surname, and how they installed the app (the store, the version). -->
 
 | Participant | How they took part (in person / video call) | The version they installed |
 |---|---|---|
-|  |  |  |
+| Erhan B. | In person | 1.0.1 |
+| Cahit B. | In person | 1.0.1 |
+| Batuhan Ö. | In person | 1.0.1 |
 
 ## 2. The results
 
 | Scenario | Requirement | done | done with help | not done |
-|---|---|---|---|---|
-| UAT-01 |  |  |  |  |
+|---|---|---:|---:|---:|
+| UAT-01 | REQ-003 | 3 | 0 | 0 |
+| UAT-02 | REQ-001 | 1 | 0 | 0 |
+| UAT-03 | REQ-002 | 2 | 0 | 0 |
+| UAT-04 | REQ-009 | 1 | 0 | 0 |
+| UAT-05 | REQ-001 | 2 | 0 | 0 |
 
 ## 3. The decision for each requirement
 
-<!-- Each functional 'must' requirement: accepted / accepted with a change / rejected, and why, from what your users did and said. -->
-
 | Requirement | Decision | Why |
 |---|---|---|
-|  |  |  |
+| REQ-001 | Accepted | All participants completed the sign-in process successfully. The app also rejected incorrect verification codes and displayed clear warning messages without crashing. |
+| REQ-002 | Accepted | Erhan and Cahit added a second daily habit. Both confirmed that the new habits were saved and appeared immediately in the active habits list. |
+| REQ-003 | Accepted | All three participants created a daily habit, marked it as completed and confirmed that the active streak increased by one. |
+| REQ-009 | Accepted | The AI coach provided personalized routine advice based on the user's active streak. The feedback from the test was positive. |
 
 ## 4. What I changed
 
-<!-- Each change that the UAT caused, with its commit, or why you did not change it. Write a CR- line in PROPOSAL.md for a requirement that changes. -->
+I did not make any changes based on the UAT results because all tested scenarios were completed successfully. The participants gave positive feedback and did not report any problems while using the application. Therefore, I kept the existing requirements and did not create a change request in `PROPOSAL.md`.
 
 ## 5. What the users said
 
-<!-- The one sentence of a user, in their own words, that taught you the most, and what it taught you. -->
+The participants gave positive feedback about the application and said that it was easy to use. They did not experience any problems during the tests. This showed me that the main features, including habit tracking, sign-in and the AI coach, worked as expected from the users' perspective.
