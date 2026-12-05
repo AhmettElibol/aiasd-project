@@ -54,9 +54,9 @@
   "S5": {
     "date": "2026-12-04",
     "version": "1.0.3",
-    "status": "in review",
+    "status": "approved",
     "screenshots": 2,
     "privacy_url": "https://gist.github.com/AhmettElibol/06349b5eeeab46fd1b2c515942fb807c",
-    "evidence": "s5_evidence.png"
+    "evidence": "store_s5.png"
   }
 }
