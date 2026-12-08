@@ -1,0 +1,27 @@
+{
+  
+  "week": 11,
+  "given": [
+    {
+      "owner": "220504026",
+      "device": "Lenovo Tab M10",
+      "version": "1.0.1",
+      "issue": 20,
+      "findings": 3
+    },
+    {
+      "owner": "220504534",
+      "device": "Lenovo Tab M10",
+      "version": "1.0.5",
+      "issue": 22,
+      "findings": 3
+    },
+    {
+      "owner": "230504610",
+      "device": "Lenovo Tab M10",
+      "version": "1.1.0",
+      "issue": 26,
+      "findings": 3
+    }
+  ]
+}
