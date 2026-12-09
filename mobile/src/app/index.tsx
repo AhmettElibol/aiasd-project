@@ -18,10 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import { LANGUAGES } from '../i18n';
-import { API_URL, setAuthToken, setAuthUser } from '@/constants/auth';
-
-const DEMO_EMAIL = process.env.EXPO_PUBLIC_REVIEW_EMAIL || 'habittribe.destek@gmail.com';
-const DEMO_CODE = process.env.EXPO_PUBLIC_REVIEW_CODE || '4829';
+import { API_URL } from '@/constants/auth';
 
 export default function CourseLoginScreen() {
   const router = useRouter();
@@ -30,7 +27,6 @@ export default function CourseLoginScreen() {
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSendCode = async () => {
@@ -38,11 +34,6 @@ export default function CourseLoginScreen() {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
       setError('Please enter a valid e-mail address.');
-      return;
-    }
-
-    if (cleanEmail === DEMO_EMAIL.toLowerCase()) {
-      router.push({ pathname: '/code', params: { email: cleanEmail } });
       return;
     }
 
@@ -55,7 +46,7 @@ export default function CourseLoginScreen() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.detail || 'Could not send verification code.');
+        setError(data.detail || 'This e-mail is not registered or code could not be sent.');
         return;
       }
       router.push({ pathname: '/code', params: { email: cleanEmail } });
@@ -63,42 +54,6 @@ export default function CourseLoginScreen() {
       setError('Cannot reach server. Check your internet connection and try again.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setError('');
-    setDemoLoading(true);
-    try {
-      await fetch(`${API_URL}/auth/code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: DEMO_EMAIL }),
-      }).catch(() => null);
-
-      const res = await fetch(`${API_URL}/auth/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: DEMO_EMAIL, code: DEMO_CODE }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && (data.access_token || data.token)) {
-        setAuthToken(data.access_token || data.token);
-        setAuthUser({
-          username: DEMO_EMAIL.split('@')[0],
-          full_name: 'HabitTribe Reviewer',
-          email: DEMO_EMAIL,
-          avatar_url: null,
-        });
-        router.replace('/home');
-      } else {
-        setEmail(DEMO_EMAIL);
-        router.push({ pathname: '/code', params: { email: DEMO_EMAIL } });
-      }
-    } catch {
-      setError('Cannot reach server for Demo sign-in.');
-    } finally {
-      setDemoLoading(false);
     }
   };
 
@@ -170,7 +125,7 @@ export default function CourseLoginScreen() {
             {t('auth.signInTitle') || 'Sign in with E-mail'}
           </Text>
           <Text style={[styles.subheading, { color: colors.textMuted }]}>
-            {t('auth.emailHint') || 'Enter your e-mail address to receive a 4-digit verification code.'}
+            {t('auth.emailHint') || 'Enter your registered e-mail address to receive a 4-digit verification code.'}
           </Text>
 
           <Text style={[styles.label, { color: colors.text }]}>
@@ -211,7 +166,7 @@ export default function CourseLoginScreen() {
           <TouchableOpacity
             style={[styles.submitBtn, { backgroundColor: colors.primary }]}
             onPress={handleSendCode}
-            disabled={loading || demoLoading}
+            disabled={loading}
             activeOpacity={0.85}
           >
             {loading ? (
@@ -220,30 +175,6 @@ export default function CourseLoginScreen() {
               <Text style={styles.submitBtnText}>
                 {t('auth.continueBtn') || 'Continue'}
               </Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.demoBtn,
-              {
-                borderColor: colors.border,
-                backgroundColor: colors.cardInnerBg,
-              },
-            ]}
-            onPress={handleDemoLogin}
-            disabled={loading || demoLoading}
-            activeOpacity={0.8}
-          >
-            {demoLoading ? (
-              <ActivityIndicator color={colors.primary} size="small" />
-            ) : (
-              <>
-                <Ionicons name="flash-outline" size={16} color={colors.primary} />
-                <Text style={[styles.demoBtnText, { color: colors.text }]}>
-                  {t('auth.demoBtn')}
-                </Text>
-              </>
             )}
           </TouchableOpacity>
         </View>
@@ -361,20 +292,6 @@ const styles = StyleSheet.create({
   submitBtnText: {
     color: '#ffffff',
     fontSize: 15,
-    fontWeight: '700',
-  },
-  demoBtn: {
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  demoBtnText: {
-    fontSize: 13,
     fontWeight: '700',
   },
 });
