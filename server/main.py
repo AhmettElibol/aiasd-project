@@ -1,4 +1,4 @@
-import base64
+﻿import base64
 from datetime import date, datetime, timedelta
 import hashlib
 import json
@@ -24,6 +24,59 @@ load_dotenv(Path(__file__).with_name(".env"))
 
 app = FastAPI(title="HabitTribe API")
 app.include_router(course_login_router)
+
+from server import course_login as _course_login
+
+_orig_course_deliver = _course_login._deliver
+
+
+def _brevo_course_deliver(email: str, code: str) -> None:
+    if os.environ.get("AIASD_CODE_FILE") or not os.environ.get("BREVO_API_KEY"):
+        return _orig_course_deliver(email, code)
+
+    sender_email = (
+        os.getenv("SENDER_EMAIL")
+        or os.getenv("SMTP_FROM")
+        or "habittribe.destek@gmail.com"
+    ).strip()
+
+    payload = json.dumps({
+        "sender": {"name": "HabitTribe", "email": sender_email},
+        "replyTo": {"email": sender_email, "name": "HabitTribe"},
+        "to": [{"email": email}],
+        "subject": f"HabitTribe Giris Kodunuz: {code}",
+        "htmlContent": (
+            f"<div style='font-family:sans-serif;padding:20px'>"
+            f"<h2>HabitTribe Giris Dogrulama</h2>"
+            f"<p>Giris yapmak icin 4 haneli dogrulama kodunuz:</p>"
+            f"<h1 style='letter-spacing:6px;color:#4f46e5'>{code}</h1>"
+            f"<p>Bu kod 10 dakika boyunca gecerlidir.</p>"
+            f"</div>"
+        ),
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        headers={
+            "accept": "application/json",
+            "api-key": os.environ["BREVO_API_KEY"].strip(),
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201, 202):
+                raise HTTPException(status_code=502, detail="Dogrulama e-postasi gonderilemedi.")
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")
+        raise HTTPException(status_code=502, detail=f"E-posta servisi hatasi: {err_body}") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"E-posta sunucusuna ulasilamadi: {exc}") from exc
+
+
+_course_login._deliver = _brevo_course_deliver
 
 app.add_middleware(
     CORSMiddleware,
@@ -549,7 +602,7 @@ def register_user(body: RegisterRequest):
     if len(username) < 3 or not full_name or "@" not in email or len(password) < 4:
         raise HTTPException(
             status_code=422,
-            detail="Kullanıcı adı (en az 3 karakter), ad soyad, geçerli e-posta ve en az 4 karakterli şifre zorunludur.",
+            detail="KullanÄ±cÄ± adÄ± (en az 3 karakter), ad soyad, geÃ§erli e-posta ve en az 4 karakterli ÅŸifre zorunludur.",
         )
 
     with get_db() as conn:
@@ -559,7 +612,7 @@ def register_user(body: RegisterRequest):
         if existing_email:
             raise HTTPException(
                 status_code=409,
-                detail="Bu e-posta adresi zaten kayıtlı. Lütfen giriş yapın.",
+                detail="Bu e-posta adresi zaten kayÄ±tlÄ±. LÃ¼tfen giriÅŸ yapÄ±n.",
             )
 
         existing_username = conn.execute(
@@ -568,7 +621,7 @@ def register_user(body: RegisterRequest):
         if existing_username:
             raise HTTPException(
                 status_code=409,
-                detail="Bu kullanıcı adı zaten alınmış. Başka bir kullanıcı adı seçin.",
+                detail="Bu kullanÄ±cÄ± adÄ± zaten alÄ±nmÄ±ÅŸ. BaÅŸka bir kullanÄ±cÄ± adÄ± seÃ§in.",
             )
 
         cur = conn.execute(
@@ -610,7 +663,7 @@ def login_user(body: LoginRequest):
     if not row or row["password_hash"] != _hash_password(password):
         raise HTTPException(
             status_code=401,
-            detail="E-posta veya şifre hatalı.",
+            detail="E-posta veya ÅŸifre hatalÄ±.",
         )
 
     token = secrets.token_urlsafe(32)
@@ -705,7 +758,7 @@ def reset_password(body: ResetPasswordRequest):
 
     if len(new_password) < 4:
         raise HTTPException(
-            status_code=422, detail="Yeni şifre en az 4 karakter olmalıdır."
+            status_code=422, detail="Yeni ÅŸifre en az 4 karakter olmalÄ±dÄ±r."
         )
 
     with get_db() as conn:
@@ -714,7 +767,7 @@ def reset_password(body: ResetPasswordRequest):
         ).fetchone()
         if not row or not row["reset_code"] or row["reset_code"] != code:
             raise HTTPException(
-                status_code=400, detail="Geçersiz veya süresi dolmuş doğrulama kodu."
+                status_code=400, detail="GeÃ§ersiz veya sÃ¼resi dolmuÅŸ doÄŸrulama kodu."
             )
 
         conn.execute(
@@ -756,7 +809,7 @@ def update_profile(body: UpdateProfileRequest, user: str = Depends(require_user)
     if len(username) < 3 or not full_name:
         raise HTTPException(
             status_code=422,
-            detail="Kullanıcı adı en az 3 karakter olmalı ve ad soyad boş bırakılmamalıdır.",
+            detail="KullanÄ±cÄ± adÄ± en az 3 karakter olmalÄ± ve ad soyad boÅŸ bÄ±rakÄ±lmamalÄ±dÄ±r.",
         )
 
     with get_db() as conn:
@@ -767,7 +820,7 @@ def update_profile(body: UpdateProfileRequest, user: str = Depends(require_user)
         if taken:
             raise HTTPException(
                 status_code=409,
-                detail="Bu kullanıcı adı başka bir üye tarafından kullanılıyor.",
+                detail="Bu kullanÄ±cÄ± adÄ± baÅŸka bir Ã¼ye tarafÄ±ndan kullanÄ±lÄ±yor.",
             )
 
         conn.execute(
@@ -780,7 +833,7 @@ def update_profile(body: UpdateProfileRequest, user: str = Depends(require_user)
         ).fetchone()
 
     if not row:
-        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+        raise HTTPException(status_code=404, detail="KullanÄ±cÄ± bulunamadÄ±.")
 
     return {"user": _format_user_row(row)}
 
@@ -809,7 +862,7 @@ def upload_avatar(
         user_email = body.email.strip().lower()
 
     if not user_email:
-        raise HTTPException(status_code=401, detail="Oturum doğrulanamadı.")
+        raise HTTPException(status_code=401, detail="Oturum doÄŸrulanamadÄ±.")
 
     raw_b64 = body.image_base64.strip()
     if "," in raw_b64:
@@ -818,7 +871,7 @@ def upload_avatar(
     try:
         image_bytes = base64.b64decode(raw_b64)
     except Exception as exc:
-        raise HTTPException(status_code=400, detail="Geçersiz fotoğraf formatı.") from exc
+        raise HTTPException(status_code=400, detail="GeÃ§ersiz fotoÄŸraf formatÄ±.") from exc
 
     with get_db() as conn:
         row = conn.execute(
@@ -826,7 +879,7 @@ def upload_avatar(
             (user_email,),
         ).fetchone()
         if not row:
-            raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+            raise HTTPException(status_code=404, detail="KullanÄ±cÄ± bulunamadÄ±.")
 
         old_avatar = row["avatar_url"]
         if old_avatar and old_avatar.startswith("/uploads/avatars/"):
@@ -1250,12 +1303,12 @@ def buy_streak_freeze(user: str = Depends(optional_user)):
         if summary["streak_freezes"] >= max_freezes:
             raise HTTPException(
                 status_code=400,
-                detail="Maksimum 3 seri koruma kalkanına sahip olabilirsin.",
+                detail="Maksimum 3 seri koruma kalkanÄ±na sahip olabilirsin.",
             )
         if summary["total_xp"] < freeze_cost:
             raise HTTPException(
                 status_code=400,
-                detail="Kalkan almak için en az 100 XP gerekli.",
+                detail="Kalkan almak iÃ§in en az 100 XP gerekli.",
             )
         conn.execute(
             """
@@ -1281,21 +1334,21 @@ def _fallback_habit_suggestions(goal: str, lang: str) -> list[dict]:
         "tr": [
             {
                 "title": f"{short_goal} - Odak Blok",
-                "description": "Dikkat dağıtıcıları kapatıp kesintisiz çalışma seansı uygula.",
+                "description": "Dikkat daÄŸÄ±tÄ±cÄ±larÄ± kapatÄ±p kesintisiz Ã§alÄ±ÅŸma seansÄ± uygula.",
                 "category": "Study",
                 "frequency": "Daily",
                 "duration": 30,
             },
             {
-                "title": "Günlük Planlama ve Özet",
-                "description": "Günün en önemli 3 hedefini belirle ve akşam kontrol et.",
+                "title": "GÃ¼nlÃ¼k Planlama ve Ã–zet",
+                "description": "GÃ¼nÃ¼n en Ã¶nemli 3 hedefini belirle ve akÅŸam kontrol et.",
                 "category": "Personal Growth",
                 "frequency": "Daily",
                 "duration": 15,
             },
             {
                 "title": "Zihin ve Beden Yenileme",
-                "description": "Kısa yürüyüş veya nefes egzersizi ile enerjini dengele.",
+                "description": "KÄ±sa yÃ¼rÃ¼yÃ¼ÅŸ veya nefes egzersizi ile enerjini dengele.",
                 "category": "Wellness",
                 "frequency": "Daily",
                 "duration": 20,
@@ -1335,7 +1388,7 @@ def suggest_habits_with_ai(
 ):
     goal = (body.goal or "").strip()
     if len(goal) < 3:
-        raise HTTPException(status_code=400, detail="Hedef en az 3 karakter olmalıdır.")
+        raise HTTPException(status_code=400, detail="Hedef en az 3 karakter olmalÄ±dÄ±r.")
 
     lang = body.language if body.language in {"tr", "en", "de", "ar", "fr"} else "tr"
     lang_names = {
@@ -1895,3 +1948,4 @@ app.mount("/uploads", StaticFiles(directory=str(UPLOADS_ROOT)), name="uploads")
 WEB_DIR = BASE_DIR.parent / "web"
 if WEB_DIR.is_dir():
     app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
+
