@@ -1,4 +1,4 @@
-// serves: REQ-001
+﻿// serves: REQ-001
 // POST /auth/code
 import { BrandLogo } from '../components/BrandLogo';
 import React, { useState } from 'react';
@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +20,8 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import { LANGUAGES } from '../i18n';
 import { API_URL } from '@/constants/auth';
+
+let hasAcceptedPrivacyInSession = false;
 
 export default function CourseLoginScreen() {
   const router = useRouter();
@@ -28,9 +31,23 @@ export default function CourseLoginScreen() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [privacyAccepted, setPrivacyAccepted] = useState(hasAcceptedPrivacyInSession);
+  const [showPrivacyPrompt, setShowPrivacyPrompt] = useState(!hasAcceptedPrivacyInSession);
+  const [showPolicyFull, setShowPolicyFull] = useState(false);
+
+  const acceptPrivacy = () => {
+    hasAcceptedPrivacyInSession = true;
+    setPrivacyAccepted(true);
+    setShowPrivacyPrompt(false);
+    setShowPolicyFull(false);
+  };
 
   const handleSendCode = async () => {
     setError('');
+    if (!privacyAccepted) {
+      setShowPrivacyPrompt(true);
+      return;
+    }
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
       setError('Please enter a valid e-mail address.');
@@ -164,6 +181,32 @@ export default function CourseLoginScreen() {
           ) : null}
 
           <TouchableOpacity
+            style={styles.privacyCheckRow}
+            onPress={() => {
+              const next = !privacyAccepted;
+              hasAcceptedPrivacyInSession = next;
+              setPrivacyAccepted(next);
+            }}
+            activeOpacity={0.75}
+          >
+            <Ionicons
+              name={privacyAccepted ? 'checkbox' : 'square-outline'}
+              size={20}
+              color={privacyAccepted ? colors.primary : colors.textMuted}
+            />
+            <Text style={[styles.privacyCheckText, { color: colors.textMuted }]}>
+              I have read and agree to the{' '}
+              <Text
+                style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}
+                onPress={() => setShowPolicyFull(true)}
+              >
+                Privacy Policy & User Agreement
+              </Text>
+              .
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={[styles.submitBtn, { backgroundColor: colors.primary }]}
             onPress={handleSendCode}
             disabled={loading}
@@ -179,6 +222,58 @@ export default function CourseLoginScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* FIRST-LAUNCH PRIVACY PROMPT & FULL PRIVACY POLICY MODAL */}
+      <Modal
+        visible={showPrivacyPrompt || showPolicyFull}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (privacyAccepted) {
+            setShowPolicyFull(false);
+            setShowPrivacyPrompt(false);
+          }
+        }}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.containerBg, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
+              <Text style={[styles.modalTitle, { color: colors.text }]}>
+                Privacy Policy & Data Protection
+              </Text>
+            </View>
+
+            <ScrollView style={styles.modalBody} showsVerticalScrollIndicator>
+              <Text style={[styles.modalText, { color: colors.textMuted }]}>
+                Welcome to HabitTribe. Before you sign in or use our services, please review how we handle your personal data:
+                {'\n\n'}
+                1. Data Collected: We collect only your e-mail address for authentication and your habit tracking records, streaks, and optional profile details to sync your progress across devices.
+                {'\n\n'}
+                2. AI Coach Disclosure: HabitTribe includes an AI Habit Coach powered by third-party large language models. Your habit summaries are processed solely to generate personalized guidance, and all AI outputs are clearly labeled as AI-generated content.
+                {'\n\n'}
+                3. Data Security & Deletion: Your data is transmitted securely over HTTPS. You can permanently delete your account and all associated data at any time from the Profile screen.
+                {'\n\n'}
+                4. Contact: For privacy inquiries, contact habittribe.destek@gmail.com.
+              </Text>
+            </ScrollView>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[styles.modalPrimaryBtn, { backgroundColor: colors.primary }]}
+                onPress={acceptPrivacy}
+              >
+                <Text style={styles.modalPrimaryBtnText}>Agree & Continue</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -282,6 +377,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flex: 1,
   },
+  privacyCheckRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginBottom: 14,
+  },
+  privacyCheckText: {
+    fontSize: 12,
+    lineHeight: 18,
+    flex: 1,
+  },
   submitBtn: {
     height: 50,
     borderRadius: 14,
@@ -292,6 +398,52 @@ const styles = StyleSheet.create({
   submitBtnText: {
     color: '#ffffff',
     fontSize: 15,
+    fontWeight: '700',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 20,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    flex: 1,
+  },
+  modalBody: {
+    maxHeight: 280,
+    marginBottom: 16,
+  },
+  modalText: {
+    fontSize: 13,
+    lineHeight: 20,
+  },
+  modalActions: {
+    flexDirection: 'row',
+  },
+  modalPrimaryBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalPrimaryBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
     fontWeight: '700',
   },
 });

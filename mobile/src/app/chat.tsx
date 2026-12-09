@@ -1,4 +1,4 @@
-// serves: REQ-009
+﻿// serves: REQ-009
 // POST /chat
 // POST /chat/report
 import React, { useState, useRef, useEffect, ComponentRef } from 'react';
@@ -235,14 +235,14 @@ export default function ChatScreen() {
         setErrorMsg(`Report failed: ${detail}`);
         Alert.alert(
           lang === 'tr' ? 'Hata' : 'Error',
-          lang === 'tr' ? `Bildirim gönderilemedi (${detail}).` : `Could not report answer (${detail}).`
+          lang === 'tr' ? `Bildirim gÃ¶nderilemedi (${detail}).` : `Could not report answer (${detail}).`
         );
       }
     } catch {
       setErrorMsg('503: Cannot reach server to submit report.');
       Alert.alert(
-        lang === 'tr' ? 'Bağlantı Hatası' : 'Connection Error',
-        lang === 'tr' ? 'Sunucuya ulaşılamadı.' : 'Cannot reach server to submit report.'
+        lang === 'tr' ? 'BaÄŸlantÄ± HatasÄ±' : 'Connection Error',
+        lang === 'tr' ? 'Sunucuya ulaÅŸÄ±lamadÄ±.' : 'Cannot reach server to submit report.'
       );
     } finally {
       setReportingId(null);
@@ -855,3 +855,4 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
 });
+
