@@ -2970,7 +2970,432 @@ def week9() -> None:
     _ai_log_whole_week(9)
 
 
-CHECKS = {1: week1, 2: week2, 3: week3, 4: week4, 5: week5, 6: week6, 7: week7, 8: week8, 9: week9}
+W10_RESULTS = ("done", "done with help", "not done")
+W10_KINDS = ("rehearsal", "uat")
+W10_STATUS = ("in review", "approved", "rejected")
+W10_DECISION = re.compile(r"\b(accepted|rejected|kabul|red(?:dedildi)?)\b", re.I)
+W10_CATS = ("core", "feature", "account", "chatbot", "error")
+EMAIL_RX = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+W10_TR = str.maketrans("çğıöşüâîûÇĞİÖŞÜÂÎÛ", "cgiosuaiuCGIOSUAIU")
+
+
+def _w10_slug(participant: str) -> str:
+    """'outside: Ayşe Y.' -> 'outside-ayse-y' (the file names of ASSIGNMENT_10 §4.2)."""
+    t = str(participant or "").translate(W10_TR).lower()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
+def _w10_shot(name) -> bool:
+    """A screenshot named in an evidence field: in week10/uat/, a .png or .jpg file that exists."""
+    ev = str(name or "").strip().replace("\\", "/")
+    if not re.fullmatch(r"uat/[A-Za-z0-9._-]+\.(png|jpg|jpeg)", ev, re.I):
+        return False
+    return (ROOT / "week10" / ev).is_file()
+
+
+def _w10_evidence(name, folder: str) -> bool:
+    """A screenshot named in an evidence field exists in the folder (or at the root), without leaving the repo."""
+    ev = str(name or "").strip().replace("\\", "/")
+    if not ev or ".." in ev or ":" in ev or Path(ev).is_absolute():
+        return False
+    return (ROOT / folder / ev).is_file() or (ROOT / ev).is_file()
+
+
+def _w10_mermaid(text: str) -> str:
+    m = re.search(r"```mermaid\s*\n(.*?)```", text or "", re.S)
+    return m.group(1) if m else ""
+
+
+W10_EXAMPLE = """flowchart LR
+  phone["Phone: the app<br/>(from Google Play)"] -->|HTTPS, JSON| server["Server: FastAPI<br/>(Render)"]
+  server --> db[("Database: SQLite<br/>on the server's disk")]
+  server -->|HTTPS| llm["LLM API: Gemini"]
+  server -->|SMTP| mail["E-mail service: Brevo"]
+  store["Google Play"] -.->|installs| phone"""
+
+
+def week10() -> None:
+    """The UAT (VC, 27 Nov 2026; categories and screenshots 28 Nov). In the lecture: week10/uat_scenarios.json (at least one scenario for each
+    functional must requirement), week10/uat_runs.json (the rehearsal by a classmate), week10/uat_participated.json
+    (the rehearsal the student took part in; the instructor compares the two sides) and week10/deployment_10.md (the
+    diagram in Mermaid). By Saturday: the real UAT with at least three users outside the course, each with a
+    screenshot, the nodes and the key of the deployment diagram, uat_report_10.md, S5, the tests green and the AI
+    log."""
+    me = my_number()
+    reqs = requirement_index()
+    _, fmust = must_requirements()
+
+    # --- in the lecture: the scenarios -------------------------------------------------------------------------
+    scen = _w9_items("week10/uat_scenarios.json", "scenarios", "task")
+    ids = [str(x.get("id", "")).strip() for x in scen or []]
+    bad = [n for n, x in enumerate(scen or [], 1)
+           if not re.fullmatch(r"UAT-\d{2,3}", ids[n - 1]) or ids.count(ids[n - 1]) > 1
+           or str(x.get("req", "")).strip() not in reqs or reqs[str(x.get("req", "")).strip()].get("dropped")
+           or len(str(x.get("task", "")).strip()) < 20 or len(str(x.get("done_when", "")).strip()) < 15]
+    check(10, "every scenario in week10/uat_scenarios.json is complete", scen is not None and bool(scen) and not bad,
+          "Every scenario in week10/uat_scenarios.json must have its own id like UAT-01, an existing requirement in req, "
+          "the task in the user's words and the condition in done_when. Found: "
+          + ("no such file, or it is not valid JSON." if scen is None else "no scenario." if not scen
+             else f"scenario {bad[0]} is not complete." if bad else "every scenario is complete."))
+    covered = {str(x.get("req", "")).strip() for x in scen or []}
+    gap = sorted(fmust - covered)
+    check(10, "every functional must requirement has a UAT scenario", bool(fmust) and bool(scen) and not gap,
+          "week10/uat_scenarios.json must have at least one scenario for each functional must requirement of "
+          "week02/requirements.json. Found: "
+          + ("no functional must requirement." if not fmust else "no scenario." if not scen
+             else f"no scenario for {gap[0]}." if gap else "every functional must requirement has a scenario."))
+    cats = {str(x.get("id", "")).strip(): str(x.get("category", "")).strip().lower() for x in scen or []}
+    nocat = [i for i, c in cats.items() if c not in W10_CATS]
+    core = [i for i, c in cats.items() if c == "core"]
+    lack = [c for c in ("account", "chatbot", "error") if c not in cats.values()]
+    check(10, "the scenarios have their categories: one core (UAT-01), and account, chatbot and error",
+          bool(scen) and not nocat and core == ["UAT-01"] and not lack,
+          "Every scenario in week10/uat_scenarios.json must have a category (core, feature, account, chatbot or error): "
+          "exactly one core scenario, UAT-01, and at least one account, one chatbot and one error scenario. Found: "
+          + ("no scenario." if not scen else f"{nocat[0]} has no valid category." if nocat
+             else "no core scenario." if not core else "more than one core scenario." if len(core) > 1
+             else f"the core scenario is {core[0]}, not UAT-01." if core != ["UAT-01"]
+             else f"no {lack[0]} scenario." if lack else "every category is there."))
+
+    # --- in the lecture: the rehearsal of the student's UAT ------------------------------------------------------
+    runs = _w9_items("week10/uat_runs.json", "runs", "participant")
+    badr = []
+    for n, r in enumerate(runs or [], 1):
+        kind, res = str(r.get("kind", "")).strip().lower(), str(r.get("result", "")).strip().lower()
+        if (str(r.get("uat", "")).strip() not in ids or not _w9_tester(r.get("participant")) or kind not in W10_KINDS
+                or not filled(r.get("device")) or res not in W10_RESULTS or len(str(r.get("note", "")).strip()) < 15
+                or "@" in json.dumps(r)):
+            badr.append(n)
+    check(10, "every run in week10/uat_runs.json is complete", runs is not None and bool(runs) and not badr,
+          "Every run in week10/uat_runs.json must name a scenario of week10/uat_scenarios.json, the participant (a "
+          "9-digit number, or \"outside: \" and a first name), the kind (rehearsal or uat), the device, the result "
+          "(done, done with help or not done) and a note of one full sentence, and no e-mail address. Found: "
+          + ("no such file, or it is not valid JSON." if runs is None else "no run." if not runs
+             else f"run {badr[0]} is not complete." if badr else "every run is complete."))
+    reh = [r for r in runs or [] if str(r.get("kind", "")).strip().lower() == "rehearsal"
+           and re.fullmatch(r"\d{9}", _w9_tester(r.get("participant"))) and _w9_tester(r.get("participant")) != me]
+    did: dict[str, set] = {}
+    for r in reh:
+        did.setdefault(_w9_tester(r.get("participant")), set()).add(str(r.get("uat", "")).strip())
+    full = [t for t, u in did.items() if "UAT-01" in u and len(u - {"UAT-01"}) >= 2]
+    check(10, "week10/uat_runs.json holds the rehearsal of your UAT by a classmate", bool(full),
+          "week10/uat_runs.json must hold the runs of the rehearsal in the lecture: \"kind\": \"rehearsal\", with the "
+          "9-digit number of the classmate who played your user, who ran UAT-01 and two more scenarios. Found: "
+          + ("no rehearsal by a classmate." if not did else "no classmate ran UAT-01 and two more scenarios."
+             if not full else "a rehearsal with UAT-01 and two more scenarios."))
+    noshot_r = [str(r.get("uat", "")).strip() for r in reh if str(r.get("uat", "")).strip() != "UAT-01"
+                and not _w10_shot(r.get("evidence"))]
+    if reh:
+        check(10, "every run of the rehearsal names its screenshot in week10/uat/", not noshot_r,
+              "Every run of the rehearsal in week10/uat_runs.json, except the run of UAT-01, must name in \"evidence\" "
+              "its screenshot saved in week10/uat/, such as \"uat/123456789_UAT-03.png\". Found: "
+              + (f"none for {noshot_r[0]}." if noshot_r else "every run names its screenshot."))
+    else:
+        later(10, "every run of the rehearsal names its screenshot in week10/uat/",
+              "It is checked once week10/uat_runs.json holds a run of the rehearsal.")
+
+    nover = [n for n, r in enumerate(runs or [], 1) if len(str(r.get("version", "")).strip()) < 3]
+    if runs:
+        check(10, "every run in week10/uat_runs.json names the version of the app", not nover,
+              "Every run in week10/uat_runs.json must name in \"version\" the version of your app on the participant's "
+              "phone, as the store page or your app shows it, such as \"1.0.2 (4)\". Found: "
+              + (f"run {nover[0]} has no version." if nover else "every run names its version."))
+    else:
+        later(10, "every run in week10/uat_runs.json names the version of the app",
+              "It is checked once week10/uat_runs.json holds a run.")
+
+    # --- in the lecture: the rehearsal the student took part in (the instructor compares it with the owner's) ---
+    part = _w9_items("week10/uat_participated.json", "participated", "owner")
+    badp = [n for n, t in enumerate(part or [], 1)
+            if not re.fullmatch(r"\d{9}", str(t.get("owner", "")).strip()) or str(t.get("owner", "")).strip() == me
+            or not filled(t.get("device")) or not isinstance(t.get("uats"), list)
+            or not any(re.fullmatch(r"UAT-\d{2,3}", str(u).strip()) for u in t["uats"])
+            or len(str(t.get("note", "")).strip()) < 10]
+    check(10, "week10/uat_participated.json records the rehearsal that you took part in",
+          part is not None and bool(part) and not badp,
+          "week10/uat_participated.json must have one entry for the rehearsal of a classmate's UAT in which you played "
+          "the user: the 9-digit number of the owner, your device, the scenarios that you ran and a note. Found: "
+          + ("no such file, or it is not valid JSON." if part is None else "no entry." if not part
+             else f"entry {badp[0]} is not complete." if badp else "every entry is complete."))
+
+    # --- in the lecture: the review account and the Demo button (course_login.py, Week 10) -----------------------
+    ra = load_json("week10/review_account.json")
+    ra = ra if isinstance(ra, dict) else None
+    st0 = load_json("week04/store.json")
+    apple = isinstance(st0, dict) and "apple" in str(st0.get("store", "")).lower()
+    expo = '"expo"' in (read("mobile/package.json") or "")
+    link = str((ra or {}).get("build", "")).strip()
+    want = ("testflight" if apple else "expo" if expo else "release")
+    link_ok = bool(re.fullmatch(r"https://testflight\.apple\.com/join/\w+", link)) if apple else \
+        bool(re.fullmatch(r"https://(expo\.dev|[\w.-]*\.expo\.dev)/\S+", link)) if expo else \
+        bool(re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/releases/\S+", link))
+    ok_ra = (ra is not None and bool(EMAIL_RX.fullmatch(str(ra.get("email", "")).strip()))
+             and bool(re.fullmatch(r"\d{4}", str(ra.get("code", "")).strip())) and link_ok)
+    check(10, "week10/review_account.json names the review account and the link of the new build", ok_ra,
+          "week10/review_account.json must hold the review account of your app, the address in email and the 4 digits in "
+          "code, as set on your host, and in build the link of your new build: the expo.dev link for an Expo Android app, "
+          "the link of a GitHub release for another Android app, or the public TestFlight link for the Apple App Store "
+          "(ASSIGNMENT_10 §4.5). Found: "
+          + ("no such file, or it is not valid JSON." if ra is None
+             else "no valid address in email." if not EMAIL_RX.fullmatch(str(ra.get("email", "")).strip())
+             else "the code is not 4 digits." if not re.fullmatch(r"\d{4}", str(ra.get("code", "")).strip())
+             else f"no {want} link in build." if not ok_ra else "the review account and the build."))
+
+    # --- by Saturday: the deployment diagram (VC, 28 Nov: moved from the lecture) ---------------------------
+    dep = read("week10/deployment_10.md")
+    mer = _w10_mermaid(dep or "")
+    arrows = len(re.findall(r"-->|-\.->|==>|---", mer))
+    same = " ".join(mer.split()) == " ".join(W10_EXAMPLE.split())
+    check(10, "week10/deployment_10.md holds your deployment diagram in Mermaid", bool(mer) and arrows >= 3 and not same,
+          "week10/deployment_10.md must hold your own deployment diagram in a ```mermaid block, with at least three "
+          "connections: the phone, the server, the database, the LLM API, the e-mail service and the store, as they are "
+          "in your product. Found: "
+          + ("no such file." if dep is None else "no mermaid block." if not mer else "the example of the assignment, unchanged."
+             if same else f"{pl(arrows, 'connection')}." if arrows < 3 else "your diagram."), DEADLINE)
+
+    # --- by Saturday: the nodes and the key under the diagram -------------------------------------------------
+    clean = re.sub(r"<!--.*?-->", "", dep or "", flags=re.S)
+    nodes_txt = (re.split(r"^##\s*The nodes[^\n]*$", clean, flags=re.M) + [""])[1].split("\n## ")[0]
+    key_txt = (re.split(r"^##\s*The key[^\n]*$", clean, flags=re.M) + [""])[1].split("\n## ")[0]
+    nodes = [r for r in _table_rows(nodes_txt) if len(r) >= 2 and r[0] and len(r[1]) >= 10]
+    check(10, "week10/deployment_10.md says what runs on each node and where the key of the LLM API is kept",
+          len(nodes) >= 3 and len(_prose(key_txt)) >= 15,
+          "Under the diagram, week10/deployment_10.md must say in one sentence for each node what runs there (at least "
+          "three rows of the table), and in a sentence where the key of the LLM API is kept. Found: "
+          + ("no such file." if dep is None else f"{pl(len(nodes), 'node')} with a sentence." if len(nodes) < 3
+             else "no sentence about the key." if len(_prose(key_txt)) < 15 else "every part is filled in."), DEADLINE)
+
+    # --- by Saturday: the real UAT --------------------------------------------------------------------------------
+    real = [r for r in runs or [] if str(r.get("kind", "")).strip().lower() == "uat"
+            and _w9_tester(r.get("participant")).lower().startswith("outside")]
+    users = {" ".join(_w9_tester(r.get("participant")).lower().split()) for r in real}
+    check(10, "at least three users outside the course ran your UAT", len(users) >= 3,
+          "week10/uat_runs.json must hold the runs of the real UAT, \"kind\": \"uat\", by at least three users outside "
+          "the course, each written as \"outside: \" and a first name. Found: " + pl(len(users), "user") + ".", DEADLINE)
+    if real:
+        per: dict[str, set] = {}
+        for r in real:
+            per.setdefault(_w9_tester(r.get("participant")), set()).add(str(r.get("uat", "")).strip())
+        short = [u for u, s_ in per.items() if "UAT-01" not in s_ or len(s_ - {"UAT-01"}) < 2]
+        check(10, "every user outside the course ran UAT-01 and two more scenarios", not short,
+              "Every user outside the course in week10/uat_runs.json must have run UAT-01 and their two scenarios "
+              "(ASSIGNMENT_10 §4.2). Found: " + (f"not so for {short[0].rstrip('.')}." if short else "every user did."), DEADLINE)
+        noshot = [f"{_w9_tester(r.get('participant')).rstrip('.')} ({str(r.get('uat', '')).strip()})" for r in real
+                  if str(r.get("uat", "")).strip() != "UAT-01" and not _w10_shot(r.get("evidence"))]
+        nomsg = [u.rstrip(".") for u in per if not any((ROOT / "week10" / "uat" / f"{_w10_slug(u)}_message.{e}").is_file()
+                                                      for e in ("png", "jpg", "jpeg"))]
+        check(10, "every run of a user outside the course names its screenshot, and every user has a message", not noshot and not nomsg,
+              "Every run of a user outside the course in week10/uat_runs.json, except the run of UAT-01, must name in "
+              "\"evidence\" its screenshot saved in week10/uat/, and for every such user week10/uat/ must hold their "
+              "message, such as outside-ayse-y_message.png. Found: "
+              + (f"no screenshot for {noshot[0]}." if noshot else f"no message of {nomsg[0]}." if nomsg
+                 else "every screenshot and every message."), DEADLINE)
+        ran = {str(r.get("uat", "")).strip() for r in real}
+        notrun = [i for i in ids if i not in ran]
+        check(10, "every scenario was run by at least one user outside the course", bool(ids) and not notrun,
+              "Every scenario of week10/uat_scenarios.json must have been run by at least one user outside the course. "
+              "Found: " + ("no scenario." if not ids else f"nobody ran {notrun[0]}." if notrun else "every scenario was run."),
+              DEADLINE)
+    else:
+        why = "It is checked once week10/uat_runs.json holds a run of a user outside the course."
+        later(10, "every user outside the course ran UAT-01 and two more scenarios", why, DEADLINE)
+        later(10, "every run of a user outside the course names its screenshot, and every user has a message", why, DEADLINE)
+        later(10, "every scenario was run by at least one user outside the course", why, DEADLINE)
+
+    # --- by Saturday: the UAT report -------------------------------------------------------------------------------
+    parts = _md_parts("week10/uat_report_10.md")
+    p1 = [r for r in _table_rows(parts.get(1, "")) if len(r) >= 3 and all(r[:3])]
+    p2 = [r for r in _table_rows(parts.get(2, "")) if len(r) >= 5 and any(re.search(r"\d", c) for c in r[2:5])]
+    p3 = [r for r in _table_rows(parts.get(3, "")) if len(r) >= 3 and r[0] and W10_DECISION.search(r[1]) and len(r[2]) >= 10]
+    gaps = [n for n, ok in ((1, bool(p1)), (2, bool(p2)), (3, bool(p3)), (4, len(_prose(parts.get(4, ""))) >= 20),
+                            (5, len(_prose(parts.get(5, ""))) >= 20)) if not ok]
+    rep = read("week10/uat_report_10.md")
+    check(10, "week10/uat_report_10.md is filled in", rep is not None and not gaps,
+          "week10/uat_report_10.md must be filled in, in your own words: the participants (a table), the results (a table "
+          "with numbers), the decision for each requirement (a table), what you changed, and what the users said. Found: "
+          + ("no such file." if rep is None else f"part {gaps[0]} is empty." if gaps else "every part is filled in."),
+          DEADLINE)
+    decided = {re.sub(r"[^\w-]", "", r[0]) for r in p3}
+    undecided = sorted(fmust - decided)
+    if p3:
+        check(10, "the UAT report decides every functional must requirement", bool(fmust) and not undecided,
+              "Part 3 of week10/uat_report_10.md must have a row for each functional must requirement, with its id, "
+              "the decision (accepted, accepted with a change, or rejected) and why. Found: "
+              + ("no functional must requirement." if not fmust else f"no decision for {undecided[0]}." if undecided
+                 else "every functional must requirement has a decision."), DEADLINE)
+    else:
+        later(10, "the UAT report decides every functional must requirement",
+              "It is checked once part 3 of week10/uat_report_10.md holds a decision.", DEADLINE)
+
+    # --- by Saturday: S5 -------------------------------------------------------------------------------------------
+    st = load_json("week04/store.json")
+    s5 = st.get("S5") if isinstance(st, dict) and isinstance(st.get("S5"), dict) else {}
+    shots = s5.get("screenshots")
+    ok5 = (re.fullmatch(r"20\d\d-\d\d-\d\d", str(s5.get("date", "")).strip()) and filled(s5.get("version"))
+           and str(s5.get("status", "")).strip().lower() in W10_STATUS
+           and isinstance(shots, int) and not isinstance(shots, bool) and shots >= 2
+           and re.fullmatch(r"https://\S+", str(s5.get("privacy_url", "")).strip())
+           and _w10_evidence(s5.get("evidence"), "week04") and "@" not in json.dumps(s5))
+    check(10, "store.json S5 is filled in", bool(ok5),
+          "week04/store.json S5 must have the date of the submission, the version, the status (in review, approved or "
+          "rejected), the number of screenshots in the listing (at least two), the https address of your privacy text, "
+          "and in evidence a screenshot of the submission saved in week04/, and no e-mail address. Found: "
+          + ("no S5." if not s5 else "one of them missing or wrong."), DEADLINE)
+
+    # --- by Saturday: the tests stay green; the AI log of the whole week ----------------------------------------
+    _still_green(10)
+    _ai_log_whole_week(10)
+
+
+W11_RESULTS = ("ok", "problem", "n/a", "na")
+W11_DECISION = re.compile(r"^\s*(not fixed|fixed|düzeltilmedi|düzeltildi)\b", re.I)
+W11_FILE = "week11/store_check_11.md"
+
+
+def _w11_sections() -> tuple[str, dict[str, str]] | None:
+    """week11/store_check_11.md without its comments: the lines above §A, and the text under each '## A.' to '## D.'."""
+    raw = read(W11_FILE)
+    if raw is None:
+        return None
+    text = re.sub(r"<!--.*?-->", "", raw, flags=re.DOTALL)
+    marks = list(re.finditer(r"^##\s*([A-D])\.[^\n]*$", text, re.M))
+    parts: dict[str, str] = {}
+    for k, m in enumerate(marks):
+        end = marks[k + 1].start() if k + 1 < len(marks) else len(text)
+        parts[m.group(1)] = text[m.end():end].strip()
+    return (text[:marks[0].start()] if marks else text), parts
+
+
+def _w11_line(text: str, label: str) -> str:
+    """What stands after 'Label:' on its line."""
+    m = re.search(r"^[ \t]*" + re.escape(label) + r"[ \t]*:[ \t]*(.*)$", text, re.M | re.I)
+    return m.group(1).strip() if m else ""
+
+
+def _w11_count(value, least: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= least
+
+
+def week11() -> None:
+    """The store pre-review (7 Dec 2026). In the lecture: the header, the checklist and the critical reviewer of
+    week11/store_check_11.md, week11/prereview_given.json (two classmates' apps), week11/prereview_received.json (the
+    classmate who reviewed this app; the instructor compares the two sides), week11/server_check.png and the host
+    part. By Saturday: the decisions, the tests green and the AI log. The video (16 Dec), S6, the project report and
+    the user manual (23 Dec) are not checked here."""
+    me = my_number()
+    sec = _w11_sections()
+    head, parts = sec if sec else ("", {})
+
+    # --- in the lecture: the header and the checklist -------------------------------------------------------------
+    gaps = [k for k in ("Store", "Version tested", "Phone") if len(_w11_line(head, k)) < 2]
+    check(11, "week11/store_check_11.md names your store, the version that you tested and your phone",
+          sec is not None and not gaps,
+          "The first lines of week11/store_check_11.md must name your store, the version of your app that you tested "
+          "and your phone. Found: " + ("no such file." if sec is None else f"the line {gaps[0]} is empty." if gaps
+                                       else "every line is filled in."))
+    rows = _table_rows(parts.get("A", ""))
+    bad = [r[0] or str(n) for n, r in enumerate(rows, 1)
+           if len(r) < 4 or r[2].strip().lower() not in W11_RESULTS or len(r[3]) < 10]
+    check(11, "every item of the checklist in week11/store_check_11.md has its result and a note",
+          len(rows) >= 10 and not bad,
+          "In part A of week11/store_check_11.md, every one of the ten items must have its result (ok, problem or n/a) "
+          "and a note of one sentence that says what you tried and what you saw. Found: "
+          + ("no such file." if sec is None else f"{pl(len(rows), 'item')} in the table." if len(rows) < 10
+             else f"item {bad[0]} has no result or no note." if bad else "every item is filled in."))
+
+    # --- in the lecture: the critical reviewer --------------------------------------------------------------------
+    b = parts.get("B", "")
+    subs = {m.group(1): m for m in re.finditer(r"^###\s*B\.([123])[^\n]*$", b, re.M)}
+    order = sorted(subs.values(), key=lambda m: m.start())
+
+    def _sub(n: str) -> str:
+        m = subs.get(n)
+        if not m:
+            return ""
+        nxt = [x.start() for x in order if x.start() > m.start()]
+        return b[m.end():(nxt[0] if nxt else len(b))].strip()
+
+    b3 = _sub("3")
+    reasons = _table_rows(b3)
+    weak = [n for n, r in enumerate(reasons, 1) if len(r) < 3 or not re.search(r"https?://\S+", r[1]) or len(r[2]) < 10]
+    found_b = ("no such file." if sec is None else "B.1 is empty." if len(_prose(_sub("1"))) < 10
+               else "B.2 is empty." if len(_sub("2")) < 60
+               else f"{pl(len(reasons), 'reason')} in the table of B.3." if len(reasons) < 3
+               else f"reason {weak[0]} has no link or no finding." if weak
+               else "the line Answered is empty." if len(_w11_line(b3, "Answered")) < 10
+               else "the line Wrong is empty." if len(_w11_line(b3, "Wrong")) < 10 else "")
+    check(11, "the critical reviewer in week11/store_check_11.md has the three reasons and your checks", not found_b,
+          "Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for "
+          "word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found "
+          "there, then the reason that you answered and the reason that is wrong. Found: "
+          + (found_b or "every part is filled in."))
+
+    # --- in the lecture: the peer pre-review, both sides ----------------------------------------------------------
+    given = _w9_items("week11/prereview_given.json", "given", "owner")
+    owners = [str(x.get("owner", "")).strip() for x in given or []]
+    badg = [n for n, x in enumerate(given or [], 1)
+            if not re.fullmatch(r"\d{9}", str(x.get("owner", "")).strip()) or not filled(x.get("device"))
+            or not filled(x.get("version")) or not _w11_count(x.get("issue"), 1) or not _w11_count(x.get("findings"), 0)]
+    found_g = ("no such file, or it is not valid JSON." if given is None
+               else f"{pl(len(given), 'review')}." if len(given) < 2
+               else f"review {badg[0]} is not complete." if badg
+               else "your own number as owner." if me and me in owners
+               else "the same owner twice." if len(set(owners)) < len(owners) else "")
+    check(11, "week11/prereview_given.json records the two apps that you reviewed", not found_g,
+          "week11/prereview_given.json must have two reviews of two classmates' apps: for each, the 9-digit number of "
+          "the owner, your device, the version that you installed, the number of the issue that you opened in the "
+          "owner's repository and the number of findings in it. Found: " + (found_g or "two complete reviews."))
+    got = _w9_items("week11/prereview_received.json", "received", "reviewer")
+    badr = [n for n, x in enumerate(got or [], 1)
+            if not re.fullmatch(r"\d{9}", str(x.get("reviewer", "")).strip()) or not _w11_count(x.get("issue"), 1)
+            or not _w11_count(x.get("findings"), 0)]
+    found_r = ("no such file, or it is not valid JSON." if got is None else "no review." if not got
+               else f"review {badr[0]} is not complete." if badr
+               else "your own number as reviewer." if me and me in [str(x.get("reviewer", "")).strip() for x in got]
+               else "")
+    check(11, "week11/prereview_received.json records the classmate who reviewed your app", not found_r,
+          "week11/prereview_received.json must have the review of your app by a classmate: the 9-digit number of the "
+          "reviewer, the number of the issue that they opened in your repository and the number of findings in it. "
+          "Found: " + (found_r or "a complete review."))
+
+    # --- in the lecture: the server check and the host ------------------------------------------------------------
+    shot = any((ROOT / "week11" / f"server_check.{e}").is_file() for e in ("png", "jpg", "jpeg"))
+    check(11, "week11/server_check.png is there", shot,
+          "week11/server_check.png must be the screenshot of your app after you logged in with Demo on mobile data "
+          "(a .png or .jpg file). Found: no such file.")
+    c = parts.get("C", "")
+    server = [r for r in _table_rows(c) if r and r[0].strip().lower().startswith(("server", "sunucu"))]
+    srv = server[0] if server else []
+    found_c = ("no such file." if sec is None else "no Server row." if not srv
+               else "the Server row is not complete." if len(srv) < 6 or not all(srv[1:6])
+               else "no link in the Server row." if not re.search(r"https?://\S+", srv[4])
+               else "the line Data after a restart is empty." if len(_w11_line(c, "Data after a restart")) < 4 else "")
+    check(11, "week11/store_check_11.md has its host part", not found_c,
+          "In part C of week11/store_check_11.md, the Server row must name the host, the plan, the day the plan ends, "
+          "the link of the host's page where you read it and the day you checked it, and the line Data after a restart "
+          "must be filled in. Found: " + (found_c or "every part is filled in."))
+
+    # --- by Saturday: the decisions -------------------------------------------------------------------------------
+    dec = _table_rows(parts.get("D", ""))
+    badd = []
+    for n, r in enumerate(dec, 1):
+        m = W11_DECISION.match(r[2]) if len(r) >= 4 else None
+        fixed = bool(m) and m.group(1).lower() in ("fixed", "düzeltildi")
+        if len(r) < 4 or not r[0] or not r[1] or not m or len(r[3]) < 3 or (fixed and not re.search(r"\d", r[3])):
+            badd.append(n)
+    check(11, "every finding in part D of week11/store_check_11.md has a decision", bool(dec) and not badd,
+          "In part D of week11/store_check_11.md, every finding of the checklist, of the critical reviewer and of your "
+          "classmates must have a row with its source and its decision: fixed, with the version of the new build and "
+          "the number of your issue, or not fixed, with the reason. Found: "
+          + ("no such file." if sec is None else "no finding in the table." if not dec
+             else f"row {badd[0]} is not complete." if badd else "every finding has a decision."), DEADLINE)
+
+    # --- by Saturday: the tests stay green; the AI log of the whole week ------------------------------------------
+    _still_green(11)
+    _ai_log_whole_week(11)
+
+
+CHECKS = {1: week1, 2: week2, 3: week3, 4: week4, 5: week5, 6: week6, 7: week7, 8: week8, 9: week9, 10: week10, 11: week11}
 
 
 # ── secrets: this one runs for every week ────────────────────────────
@@ -3039,7 +3464,7 @@ def check_secrets() -> bool:
 #   change its entry here; `aiasd-claude/scripts/check_tr_coverage.py` lists the ones that
 #   no longer match. Weeks in TR_WEEKS are fully covered; a later week is shown in English.
 
-TR_WEEKS = frozenset({1, 2, 3, 4, 5, 6, 7, 8})
+TR_WEEKS = frozenset({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11})
 
 TR_RULES: list[tuple[str, str]] = [
     # --- every week: the AI log ---------------------------------------------------------------
@@ -4168,6 +4593,280 @@ TR_RULES: list[tuple[str, str]] = [
      'week09/beta_runs.json içindeki her çalıştırma var olan bir test case\'i (ya da "free"), testçiyi (9 haneli bir numara ya da "outside: " ve bir ad), cihazı, turu (1 ya da 2), sonucu (pass, fail ya da blocked) ve fail ya da blocked için tam bir cümlelik bir notu anmalı ve hiçbir e-posta adresi içermemeli. Bulunan: her çalıştırma tam.'),
     ('week09/beta_runs.json must hold the round-1 runs of each classmate tester who tested your app in the lecture (a number from "classmate_testers" of S3): at least three of your test cases from each, one of them outside the login. Found: every classmate tester has run three test cases.',
      'week09/beta_runs.json, uygulamanı derste test eden her testçi sınıf arkadaşının (S3\'ün "classmate_testers" alanındaki bir numara) 1. tur çalıştırmalarını içermeli: her birinden test case\'lerinden en az üçü, biri login dışında. Bulunan: her testçi sınıf arkadaşı üç test case çalıştırmış.'),
+    # --- Week 10: the UAT (VC, 27 Nov 2026) -------------------------------------------------------------------
+    ('It is checked once week10/uat_runs.json holds a run of a user outside the course.',
+     'week10/uat_runs.json içinde dersi almayan bir kullanıcının çalıştırması olduğunda kontrol edilecek.'),
+    ('It is checked once part 3 of week10/uat_report_10.md holds a decision.',
+     'week10/uat_report_10.md dosyasının 3. kısmında bir karar olduğunda kontrol edilecek.'),
+    ('every scenario in week10/uat_scenarios.json is complete',
+     'week10/uat_scenarios.json içindeki her senaryo tam'),
+    ("Every scenario in week10/uat_scenarios.json must have its own id like UAT-01, an existing requirement in req, the task in the user's words and the condition in done_when. Found: no such file, or it is not valid JSON.",
+     "week10/uat_scenarios.json içindeki her senaryonun UAT-01 gibi kendi id'si, req içinde var olan bir gereksinim, kullanıcının sözcükleriyle görev ve done_when içinde koşul olmalı. Bulunan: böyle bir dosya yok ya da geçerli bir JSON değil."),
+    ("Every scenario in week10/uat_scenarios.json must have its own id like UAT-01, an existing requirement in req, the task in the user's words and the condition in done_when. Found: no scenario.",
+     "week10/uat_scenarios.json içindeki her senaryonun UAT-01 gibi kendi id'si, req içinde var olan bir gereksinim, kullanıcının sözcükleriyle görev ve done_when içinde koşul olmalı. Bulunan: hiç senaryo yok."),
+    ("Every scenario in week10/uat_scenarios.json must have its own id like UAT-01, an existing requirement in req, the task in the user's words and the condition in done_when. Found: scenario {n} is not complete.",
+     "week10/uat_scenarios.json içindeki her senaryonun UAT-01 gibi kendi id'si, req içinde var olan bir gereksinim, kullanıcının sözcükleriyle görev ve done_when içinde koşul olmalı. Bulunan: {n}. senaryo eksik."),
+    ("Every scenario in week10/uat_scenarios.json must have its own id like UAT-01, an existing requirement in req, the task in the user's words and the condition in done_when. Found: every scenario is complete.",
+     "week10/uat_scenarios.json içindeki her senaryonun UAT-01 gibi kendi id'si, req içinde var olan bir gereksinim, kullanıcının sözcükleriyle görev ve done_when içinde koşul olmalı. Bulunan: her senaryo tam."),
+    ('every functional must requirement has a UAT scenario',
+     'her fonksiyonel must gereksiniminin bir UAT senaryosu var'),
+    ('week10/uat_scenarios.json must have at least one scenario for each functional must requirement of week02/requirements.json. Found: no functional must requirement.',
+     'week10/uat_scenarios.json, week02/requirements.json içindeki her fonksiyonel must gereksinimi için en az bir senaryo içermeli. Bulunan: hiç fonksiyonel must gereksinimi yok.'),
+    ('week10/uat_scenarios.json must have at least one scenario for each functional must requirement of week02/requirements.json. Found: no scenario.',
+     'week10/uat_scenarios.json, week02/requirements.json içindeki her fonksiyonel must gereksinimi için en az bir senaryo içermeli. Bulunan: hiç senaryo yok.'),
+    ('week10/uat_scenarios.json must have at least one scenario for each functional must requirement of week02/requirements.json. Found: no scenario for {r}.',
+     'week10/uat_scenarios.json, week02/requirements.json içindeki her fonksiyonel must gereksinimi için en az bir senaryo içermeli. Bulunan: {r} için senaryo yok.'),
+    ('week10/uat_scenarios.json must have at least one scenario for each functional must requirement of week02/requirements.json. Found: every functional must requirement has a scenario.',
+     'week10/uat_scenarios.json, week02/requirements.json içindeki her fonksiyonel must gereksinimi için en az bir senaryo içermeli. Bulunan: her fonksiyonel must gereksiniminin bir senaryosu var.'),
+    ('the scenarios have their categories: one core (UAT-01), and account, chatbot and error',
+     'senaryoların kategorileri var: bir core (UAT-01) ve account, chatbot ve error'),
+    ('Every scenario in week10/uat_scenarios.json must have a category (core, feature, account, chatbot or error): exactly one core scenario, UAT-01, and at least one account, one chatbot and one error scenario. Found: no scenario.',
+     'week10/uat_scenarios.json içindeki her senaryonun bir kategorisi olmalı (core, feature, account, chatbot ya da error): tam bir core senaryosu, UAT-01, ve en az birer account, chatbot ve error senaryosu. Bulunan: hiç senaryo yok.'),
+    ('Every scenario in week10/uat_scenarios.json must have a category (core, feature, account, chatbot or error): exactly one core scenario, UAT-01, and at least one account, one chatbot and one error scenario. Found: {u} has no valid category.',
+     'week10/uat_scenarios.json içindeki her senaryonun bir kategorisi olmalı (core, feature, account, chatbot ya da error): tam bir core senaryosu, UAT-01, ve en az birer account, chatbot ve error senaryosu. Bulunan: {u} için geçerli bir kategori yok.'),
+    ('Every scenario in week10/uat_scenarios.json must have a category (core, feature, account, chatbot or error): exactly one core scenario, UAT-01, and at least one account, one chatbot and one error scenario. Found: no core scenario.',
+     'week10/uat_scenarios.json içindeki her senaryonun bir kategorisi olmalı (core, feature, account, chatbot ya da error): tam bir core senaryosu, UAT-01, ve en az birer account, chatbot ve error senaryosu. Bulunan: core senaryosu yok.'),
+    ('Every scenario in week10/uat_scenarios.json must have a category (core, feature, account, chatbot or error): exactly one core scenario, UAT-01, and at least one account, one chatbot and one error scenario. Found: more than one core scenario.',
+     'week10/uat_scenarios.json içindeki her senaryonun bir kategorisi olmalı (core, feature, account, chatbot ya da error): tam bir core senaryosu, UAT-01, ve en az birer account, chatbot ve error senaryosu. Bulunan: birden fazla core senaryosu var.'),
+    ('Every scenario in week10/uat_scenarios.json must have a category (core, feature, account, chatbot or error): exactly one core scenario, UAT-01, and at least one account, one chatbot and one error scenario. Found: the core scenario is {u}, not UAT-01.',
+     'week10/uat_scenarios.json içindeki her senaryonun bir kategorisi olmalı (core, feature, account, chatbot ya da error): tam bir core senaryosu, UAT-01, ve en az birer account, chatbot ve error senaryosu. Bulunan: core senaryosu UAT-01 değil, {u}.'),
+    ('Every scenario in week10/uat_scenarios.json must have a category (core, feature, account, chatbot or error): exactly one core scenario, UAT-01, and at least one account, one chatbot and one error scenario. Found: no {c} scenario.',
+     'week10/uat_scenarios.json içindeki her senaryonun bir kategorisi olmalı (core, feature, account, chatbot ya da error): tam bir core senaryosu, UAT-01, ve en az birer account, chatbot ve error senaryosu. Bulunan: {c} senaryosu yok.'),
+    ('Every scenario in week10/uat_scenarios.json must have a category (core, feature, account, chatbot or error): exactly one core scenario, UAT-01, and at least one account, one chatbot and one error scenario. Found: every category is there.',
+     'week10/uat_scenarios.json içindeki her senaryonun bir kategorisi olmalı (core, feature, account, chatbot ya da error): tam bir core senaryosu, UAT-01, ve en az birer account, chatbot ve error senaryosu. Bulunan: her kategori var.'),
+    ('every run in week10/uat_runs.json is complete',
+     'week10/uat_runs.json içindeki her çalıştırma tam'),
+    ('Every run in week10/uat_runs.json must name a scenario of week10/uat_scenarios.json, the participant (a 9-digit number, or "outside: " and a first name), the kind (rehearsal or uat), the device, the result (done, done with help or not done) and a note of one full sentence, and no e-mail address. Found: no such file, or it is not valid JSON.',
+     'week10/uat_runs.json içindeki her çalıştırma week10/uat_scenarios.json içindeki bir senaryoyu, katılımcıyı (9 haneli bir numara ya da "outside: " ve bir ad), türü (rehearsal ya da uat), cihazı, sonucu (done, done with help ya da not done) ve tam bir cümlelik bir notu anmalı ve hiçbir e-posta adresi içermemeli. Bulunan: böyle bir dosya yok ya da geçerli bir JSON değil.'),
+    ('Every run in week10/uat_runs.json must name a scenario of week10/uat_scenarios.json, the participant (a 9-digit number, or "outside: " and a first name), the kind (rehearsal or uat), the device, the result (done, done with help or not done) and a note of one full sentence, and no e-mail address. Found: no run.',
+     'week10/uat_runs.json içindeki her çalıştırma week10/uat_scenarios.json içindeki bir senaryoyu, katılımcıyı (9 haneli bir numara ya da "outside: " ve bir ad), türü (rehearsal ya da uat), cihazı, sonucu (done, done with help ya da not done) ve tam bir cümlelik bir notu anmalı ve hiçbir e-posta adresi içermemeli. Bulunan: hiç çalıştırma yok.'),
+    ('Every run in week10/uat_runs.json must name a scenario of week10/uat_scenarios.json, the participant (a 9-digit number, or "outside: " and a first name), the kind (rehearsal or uat), the device, the result (done, done with help or not done) and a note of one full sentence, and no e-mail address. Found: run {n} is not complete.',
+     'week10/uat_runs.json içindeki her çalıştırma week10/uat_scenarios.json içindeki bir senaryoyu, katılımcıyı (9 haneli bir numara ya da "outside: " ve bir ad), türü (rehearsal ya da uat), cihazı, sonucu (done, done with help ya da not done) ve tam bir cümlelik bir notu anmalı ve hiçbir e-posta adresi içermemeli. Bulunan: {n}. çalıştırma eksik.'),
+    ('Every run in week10/uat_runs.json must name a scenario of week10/uat_scenarios.json, the participant (a 9-digit number, or "outside: " and a first name), the kind (rehearsal or uat), the device, the result (done, done with help or not done) and a note of one full sentence, and no e-mail address. Found: every run is complete.',
+     'week10/uat_runs.json içindeki her çalıştırma week10/uat_scenarios.json içindeki bir senaryoyu, katılımcıyı (9 haneli bir numara ya da "outside: " ve bir ad), türü (rehearsal ya da uat), cihazı, sonucu (done, done with help ya da not done) ve tam bir cümlelik bir notu anmalı ve hiçbir e-posta adresi içermemeli. Bulunan: her çalıştırma tam.'),
+    ('week10/uat_runs.json holds the rehearsal of your UAT by a classmate',
+     "week10/uat_runs.json UAT'nin bir sınıf arkadaşınla yapılan provasını içeriyor"),
+    ('week10/uat_runs.json must hold the runs of the rehearsal in the lecture: "kind": "rehearsal", with the 9-digit number of the classmate who played your user, who ran UAT-01 and two more scenarios. Found: no rehearsal by a classmate.',
+     'week10/uat_runs.json derste yapılan provanın çalıştırmalarını içermeli: "kind": "rehearsal", kullanıcın olan ve UAT-01 ile iki senaryo daha yapan sınıf arkadaşının 9 haneli numarasıyla. Bulunan: bir sınıf arkadaşıyla yapılmış prova yok.'),
+    ('week10/uat_runs.json must hold the runs of the rehearsal in the lecture: "kind": "rehearsal", with the 9-digit number of the classmate who played your user, who ran UAT-01 and two more scenarios. Found: no classmate ran UAT-01 and two more scenarios.',
+     'week10/uat_runs.json derste yapılan provanın çalıştırmalarını içermeli: "kind": "rehearsal", kullanıcın olan ve UAT-01 ile iki senaryo daha yapan sınıf arkadaşının 9 haneli numarasıyla. Bulunan: hiçbir sınıf arkadaşı UAT-01 ve iki senaryo daha yapmamış.'),
+    ('week10/uat_runs.json must hold the runs of the rehearsal in the lecture: "kind": "rehearsal", with the 9-digit number of the classmate who played your user, who ran UAT-01 and two more scenarios. Found: a rehearsal with UAT-01 and two more scenarios.',
+     'week10/uat_runs.json derste yapılan provanın çalıştırmalarını içermeli: "kind": "rehearsal", kullanıcın olan ve UAT-01 ile iki senaryo daha yapan sınıf arkadaşının 9 haneli numarasıyla. Bulunan: UAT-01 ve iki senaryo daha ile yapılmış bir prova.'),
+    ('It is checked once week10/uat_runs.json holds a run of the rehearsal.',
+     'week10/uat_runs.json içinde provanın bir çalıştırması olduğunda kontrol edilecek.'),
+    ('every run of the rehearsal names its screenshot in week10/uat/',
+     'provanın her çalıştırması week10/uat/ içindeki ekran görüntüsünü anıyor'),
+    ('Every run of the rehearsal in week10/uat_runs.json, except the run of UAT-01, must name in "evidence" its screenshot saved in week10/uat/, such as "uat/123456789_UAT-03.png". Found: none for {u}.',
+     'week10/uat_runs.json içinde provanın UAT-01 dışındaki her çalıştırması, "evidence" alanında week10/uat/ içine kaydedilmiş ekran görüntüsünü anmalı, örneğin "uat/123456789_UAT-03.png". Bulunan: {u} için yok.'),
+    ('Every run of the rehearsal in week10/uat_runs.json, except the run of UAT-01, must name in "evidence" its screenshot saved in week10/uat/, such as "uat/123456789_UAT-03.png". Found: every run names its screenshot.',
+     'week10/uat_runs.json içinde provanın UAT-01 dışındaki her çalıştırması, "evidence" alanında week10/uat/ içine kaydedilmiş ekran görüntüsünü anmalı, örneğin "uat/123456789_UAT-03.png". Bulunan: her çalıştırma ekran görüntüsünü anıyor.'),
+    ('It is checked once week10/uat_runs.json holds a run.',
+     'week10/uat_runs.json içinde bir çalıştırma olduğunda kontrol edilecek.'),
+    ('every run in week10/uat_runs.json names the version of the app',
+     'week10/uat_runs.json içindeki her çalıştırma uygulamanın sürümünü anıyor'),
+    ('Every run in week10/uat_runs.json must name in "version" the version of your app on the participant\'s phone, as the store page or your app shows it, such as "1.0.2 (4)". Found: run {n} has no version.',
+     'week10/uat_runs.json içindeki her çalıştırma, "version" alanında katılımcının telefonundaki uygulamanın, mağaza sayfasının ya da uygulamanın gösterdiği sürümünü anmalı, örneğin "1.0.2 (4)". Bulunan: {n}. çalıştırmada sürüm yok.'),
+    ('Every run in week10/uat_runs.json must name in "version" the version of your app on the participant\'s phone, as the store page or your app shows it, such as "1.0.2 (4)". Found: every run names its version.',
+     'week10/uat_runs.json içindeki her çalıştırma, "version" alanında katılımcının telefonundaki uygulamanın, mağaza sayfasının ya da uygulamanın gösterdiği sürümünü anmalı, örneğin "1.0.2 (4)". Bulunan: her çalıştırma sürümünü anıyor.'),
+    ('week10/uat_participated.json records the rehearsal that you took part in',
+     'week10/uat_participated.json katıldığın provayı kaydediyor'),
+    ("week10/uat_participated.json must have one entry for the rehearsal of a classmate's UAT in which you played the user: the 9-digit number of the owner, your device, the scenarios that you ran and a note. Found: no such file, or it is not valid JSON.",
+     'week10/uat_participated.json, kullanıcı olduğun bir sınıf arkadaşının UAT provası için bir girdi içermeli: sahibinin 9 haneli numarası, cihazın, çalıştırdığın senaryolar ve bir not. Bulunan: böyle bir dosya yok ya da geçerli bir JSON değil.'),
+    ("week10/uat_participated.json must have one entry for the rehearsal of a classmate's UAT in which you played the user: the 9-digit number of the owner, your device, the scenarios that you ran and a note. Found: no entry.",
+     'week10/uat_participated.json, kullanıcı olduğun bir sınıf arkadaşının UAT provası için bir girdi içermeli: sahibinin 9 haneli numarası, cihazın, çalıştırdığın senaryolar ve bir not. Bulunan: hiç girdi yok.'),
+    ("week10/uat_participated.json must have one entry for the rehearsal of a classmate's UAT in which you played the user: the 9-digit number of the owner, your device, the scenarios that you ran and a note. Found: entry {n} is not complete.",
+     'week10/uat_participated.json, kullanıcı olduğun bir sınıf arkadaşının UAT provası için bir girdi içermeli: sahibinin 9 haneli numarası, cihazın, çalıştırdığın senaryolar ve bir not. Bulunan: {n}. girdi eksik.'),
+    ("week10/uat_participated.json must have one entry for the rehearsal of a classmate's UAT in which you played the user: the 9-digit number of the owner, your device, the scenarios that you ran and a note. Found: every entry is complete.",
+     'week10/uat_participated.json, kullanıcı olduğun bir sınıf arkadaşının UAT provası için bir girdi içermeli: sahibinin 9 haneli numarası, cihazın, çalıştırdığın senaryolar ve bir not. Bulunan: her girdi tam.'),
+    ('week10/deployment_10.md holds your deployment diagram in Mermaid',
+     'week10/deployment_10.md dağıtım diyagramını Mermaid ile içeriyor'),
+    ('week10/deployment_10.md must hold your own deployment diagram in a ```mermaid block, with at least three connections: the phone, the server, the database, the LLM API, the e-mail service and the store, as they are in your product. Found: no such file.',
+     "week10/deployment_10.md kendi dağıtım diyagramını bir ```mermaid bloğunda, en az üç bağlantıyla içermeli: telefon, sunucu, veritabanı, LLM API'si, e-posta servisi ve mağaza, ürününde oldukları gibi. Bulunan: böyle bir dosya yok."),
+    ('week10/deployment_10.md must hold your own deployment diagram in a ```mermaid block, with at least three connections: the phone, the server, the database, the LLM API, the e-mail service and the store, as they are in your product. Found: no mermaid block.',
+     "week10/deployment_10.md kendi dağıtım diyagramını bir ```mermaid bloğunda, en az üç bağlantıyla içermeli: telefon, sunucu, veritabanı, LLM API'si, e-posta servisi ve mağaza, ürününde oldukları gibi. Bulunan: mermaid bloğu yok."),
+    ('week10/deployment_10.md must hold your own deployment diagram in a ```mermaid block, with at least three connections: the phone, the server, the database, the LLM API, the e-mail service and the store, as they are in your product. Found: the example of the assignment, unchanged.',
+     "week10/deployment_10.md kendi dağıtım diyagramını bir ```mermaid bloğunda, en az üç bağlantıyla içermeli: telefon, sunucu, veritabanı, LLM API'si, e-posta servisi ve mağaza, ürününde oldukları gibi. Bulunan: ödevdeki örnek, değiştirilmemiş."),
+    ('week10/deployment_10.md must hold your own deployment diagram in a ```mermaid block, with at least three connections: the phone, the server, the database, the LLM API, the e-mail service and the store, as they are in your product. Found: {n} connection.',
+     "week10/deployment_10.md kendi dağıtım diyagramını bir ```mermaid bloğunda, en az üç bağlantıyla içermeli: telefon, sunucu, veritabanı, LLM API'si, e-posta servisi ve mağaza, ürününde oldukları gibi. Bulunan: {n} bağlantı."),
+    ('week10/deployment_10.md must hold your own deployment diagram in a ```mermaid block, with at least three connections: the phone, the server, the database, the LLM API, the e-mail service and the store, as they are in your product. Found: {n} connections.',
+     "week10/deployment_10.md kendi dağıtım diyagramını bir ```mermaid bloğunda, en az üç bağlantıyla içermeli: telefon, sunucu, veritabanı, LLM API'si, e-posta servisi ve mağaza, ürününde oldukları gibi. Bulunan: {n} bağlantı."),
+    ('week10/deployment_10.md must hold your own deployment diagram in a ```mermaid block, with at least three connections: the phone, the server, the database, the LLM API, the e-mail service and the store, as they are in your product. Found: your diagram.',
+     "week10/deployment_10.md kendi dağıtım diyagramını bir ```mermaid bloğunda, en az üç bağlantıyla içermeli: telefon, sunucu, veritabanı, LLM API'si, e-posta servisi ve mağaza, ürününde oldukları gibi. Bulunan: senin diyagramın."),
+    ('week10/deployment_10.md says what runs on each node and where the key of the LLM API is kept',
+     'week10/deployment_10.md her düğümde neyin çalıştığını ve LLM API anahtarının nerede tutulduğunu söylüyor'),
+    ('Under the diagram, week10/deployment_10.md must say in one sentence for each node what runs there (at least three rows of the table), and in a sentence where the key of the LLM API is kept. Found: no such file.',
+     'week10/deployment_10.md diyagramın altında her düğüm için orada neyin çalıştığını bir cümleyle (tabloda en az üç satır) ve LLM API anahtarının nerede tutulduğunu bir cümleyle söylemeli. Bulunan: böyle bir dosya yok.'),
+    ('Under the diagram, week10/deployment_10.md must say in one sentence for each node what runs there (at least three rows of the table), and in a sentence where the key of the LLM API is kept. Found: {n} node with a sentence.',
+     'week10/deployment_10.md diyagramın altında her düğüm için orada neyin çalıştığını bir cümleyle (tabloda en az üç satır) ve LLM API anahtarının nerede tutulduğunu bir cümleyle söylemeli. Bulunan: cümlesi olan {n} düğüm.'),
+    ('Under the diagram, week10/deployment_10.md must say in one sentence for each node what runs there (at least three rows of the table), and in a sentence where the key of the LLM API is kept. Found: {n} nodes with a sentence.',
+     'week10/deployment_10.md diyagramın altında her düğüm için orada neyin çalıştığını bir cümleyle (tabloda en az üç satır) ve LLM API anahtarının nerede tutulduğunu bir cümleyle söylemeli. Bulunan: cümlesi olan {n} düğüm.'),
+    ('Under the diagram, week10/deployment_10.md must say in one sentence for each node what runs there (at least three rows of the table), and in a sentence where the key of the LLM API is kept. Found: no sentence about the key.',
+     'week10/deployment_10.md diyagramın altında her düğüm için orada neyin çalıştığını bir cümleyle (tabloda en az üç satır) ve LLM API anahtarının nerede tutulduğunu bir cümleyle söylemeli. Bulunan: anahtar hakkında bir cümle yok.'),
+    ('Under the diagram, week10/deployment_10.md must say in one sentence for each node what runs there (at least three rows of the table), and in a sentence where the key of the LLM API is kept. Found: every part is filled in.',
+     'week10/deployment_10.md diyagramın altında her düğüm için orada neyin çalıştığını bir cümleyle (tabloda en az üç satır) ve LLM API anahtarının nerede tutulduğunu bir cümleyle söylemeli. Bulunan: her kısım dolu.'),
+    ('at least three users outside the course ran your UAT',
+     "dersi almayan en az üç kullanıcı UAT'ni yaptı"),
+    ('week10/uat_runs.json must hold the runs of the real UAT, "kind": "uat", by at least three users outside the course, each written as "outside: " and a first name. Found: {n} user.',
+     'week10/uat_runs.json, dersi almayan en az üç kullanıcının, her biri "outside: " ve bir adla yazılmış, gerçek UAT çalıştırmalarını ("kind": "uat") içermeli. Bulunan: {n} kullanıcı.'),
+    ('week10/uat_runs.json must hold the runs of the real UAT, "kind": "uat", by at least three users outside the course, each written as "outside: " and a first name. Found: {n} users.',
+     'week10/uat_runs.json, dersi almayan en az üç kullanıcının, her biri "outside: " ve bir adla yazılmış, gerçek UAT çalıştırmalarını ("kind": "uat") içermeli. Bulunan: {n} kullanıcı.'),
+    ('every user outside the course ran UAT-01 and two more scenarios',
+     "dersi almayan her kullanıcı UAT-01'i ve iki senaryo daha yaptı"),
+    ('Every user outside the course in week10/uat_runs.json must have run UAT-01 and their two scenarios (ASSIGNMENT_10 §4.2). Found: not so for {t}.',
+     "week10/uat_runs.json içinde dersi almayan her kullanıcı UAT-01'i ve kendi iki senaryosunu yapmış olmalı (ASSIGNMENT_10 §4.2). Bulunan: {t} için böyle değil."),
+    ('Every user outside the course in week10/uat_runs.json must have run UAT-01 and their two scenarios (ASSIGNMENT_10 §4.2). Found: every user did.',
+     "week10/uat_runs.json içinde dersi almayan her kullanıcı UAT-01'i ve kendi iki senaryosunu yapmış olmalı (ASSIGNMENT_10 §4.2). Bulunan: her kullanıcı yapmış."),
+    ('every run of a user outside the course names its screenshot, and every user has a message',
+     'dersi almayan bir kullanıcının her çalıştırması ekran görüntüsünü anıyor ve her kullanıcının mesajı var'),
+    ('Every run of a user outside the course in week10/uat_runs.json, except the run of UAT-01, must name in "evidence" its screenshot saved in week10/uat/, and for every such user week10/uat/ must hold their message, such as outside-ayse-y_message.png. Found: no screenshot for {t}.',
+     'week10/uat_runs.json içinde dersi almayan bir kullanıcının UAT-01 dışındaki her çalıştırması, "evidence" alanında week10/uat/ içine kaydedilmiş ekran görüntüsünü anmalı ve her böyle kullanıcı için week10/uat/ içinde mesajı olmalı, örneğin outside-ayse-y_message.png. Bulunan: {t} için ekran görüntüsü yok.'),
+    ('Every run of a user outside the course in week10/uat_runs.json, except the run of UAT-01, must name in "evidence" its screenshot saved in week10/uat/, and for every such user week10/uat/ must hold their message, such as outside-ayse-y_message.png. Found: no message of {t}.',
+     'week10/uat_runs.json içinde dersi almayan bir kullanıcının UAT-01 dışındaki her çalıştırması, "evidence" alanında week10/uat/ içine kaydedilmiş ekran görüntüsünü anmalı ve her böyle kullanıcı için week10/uat/ içinde mesajı olmalı, örneğin outside-ayse-y_message.png. Bulunan: {t} kullanıcısının mesajı yok.'),
+    ('Every run of a user outside the course in week10/uat_runs.json, except the run of UAT-01, must name in "evidence" its screenshot saved in week10/uat/, and for every such user week10/uat/ must hold their message, such as outside-ayse-y_message.png. Found: every screenshot and every message.',
+     'week10/uat_runs.json içinde dersi almayan bir kullanıcının UAT-01 dışındaki her çalıştırması, "evidence" alanında week10/uat/ içine kaydedilmiş ekran görüntüsünü anmalı ve her böyle kullanıcı için week10/uat/ içinde mesajı olmalı, örneğin outside-ayse-y_message.png. Bulunan: her ekran görüntüsü ve her mesaj var.'),
+    ('every scenario was run by at least one user outside the course',
+     'her senaryo dersi almayan en az bir kullanıcı tarafından yapıldı'),
+    ('Every scenario of week10/uat_scenarios.json must have been run by at least one user outside the course. Found: no scenario.',
+     'week10/uat_scenarios.json içindeki her senaryo dersi almayan en az bir kullanıcı tarafından yapılmış olmalı. Bulunan: hiç senaryo yok.'),
+    ('Every scenario of week10/uat_scenarios.json must have been run by at least one user outside the course. Found: nobody ran {u}.',
+     'week10/uat_scenarios.json içindeki her senaryo dersi almayan en az bir kullanıcı tarafından yapılmış olmalı. Bulunan: {u} senaryosunu kimse yapmamış.'),
+    ('Every scenario of week10/uat_scenarios.json must have been run by at least one user outside the course. Found: every scenario was run.',
+     'week10/uat_scenarios.json içindeki her senaryo dersi almayan en az bir kullanıcı tarafından yapılmış olmalı. Bulunan: her senaryo yapılmış.'),
+    ('week10/uat_report_10.md is filled in',
+     'week10/uat_report_10.md dolu'),
+    ('week10/uat_report_10.md must be filled in, in your own words: the participants (a table), the results (a table with numbers), the decision for each requirement (a table), what you changed, and what the users said. Found: no such file.',
+     'week10/uat_report_10.md kendi sözlerinle doldurulmalı: katılımcılar (bir tablo), sonuçlar (sayılarla bir tablo), her gereksinim için karar (bir tablo), neleri değiştirdiğin ve kullanıcıların ne dediği. Bulunan: böyle bir dosya yok.'),
+    ('week10/uat_report_10.md must be filled in, in your own words: the participants (a table), the results (a table with numbers), the decision for each requirement (a table), what you changed, and what the users said. Found: part {n} is empty.',
+     'week10/uat_report_10.md kendi sözlerinle doldurulmalı: katılımcılar (bir tablo), sonuçlar (sayılarla bir tablo), her gereksinim için karar (bir tablo), neleri değiştirdiğin ve kullanıcıların ne dediği. Bulunan: {n}. kısım boş.'),
+    ('week10/uat_report_10.md must be filled in, in your own words: the participants (a table), the results (a table with numbers), the decision for each requirement (a table), what you changed, and what the users said. Found: every part is filled in.',
+     'week10/uat_report_10.md kendi sözlerinle doldurulmalı: katılımcılar (bir tablo), sonuçlar (sayılarla bir tablo), her gereksinim için karar (bir tablo), neleri değiştirdiğin ve kullanıcıların ne dediği. Bulunan: her kısım dolu.'),
+    ('the UAT report decides every functional must requirement',
+     'UAT raporu her fonksiyonel must gereksinimi için karar veriyor'),
+    ('Part 3 of week10/uat_report_10.md must have a row for each functional must requirement, with its id, the decision (accepted, accepted with a change, or rejected) and why. Found: no functional must requirement.',
+     "week10/uat_report_10.md dosyasının 3. kısmında her fonksiyonel must gereksinimi için id'si, kararı (accepted, accepted with a change ya da rejected) ve gerekçesiyle bir satır olmalı. Bulunan: hiç fonksiyonel must gereksinimi yok."),
+    ('Part 3 of week10/uat_report_10.md must have a row for each functional must requirement, with its id, the decision (accepted, accepted with a change, or rejected) and why. Found: no decision for {r}.',
+     "week10/uat_report_10.md dosyasının 3. kısmında her fonksiyonel must gereksinimi için id'si, kararı (accepted, accepted with a change ya da rejected) ve gerekçesiyle bir satır olmalı. Bulunan: {r} için karar yok."),
+    ('Part 3 of week10/uat_report_10.md must have a row for each functional must requirement, with its id, the decision (accepted, accepted with a change, or rejected) and why. Found: every functional must requirement has a decision.',
+     "week10/uat_report_10.md dosyasının 3. kısmında her fonksiyonel must gereksinimi için id'si, kararı (accepted, accepted with a change ya da rejected) ve gerekçesiyle bir satır olmalı. Bulunan: her fonksiyonel must gereksiniminin bir kararı var."),
+    ('week10/review_account.json names the review account and the link of the new build',
+     "week10/review_account.json inceleme hesabını ve yeni build'in linkini anıyor"),
+    ('week10/review_account.json must hold the review account of your app, the address in email and the 4 digits in code, as set on your host, and in build the link of your new build: the expo.dev link for an Expo Android app, the link of a GitHub release for another Android app, or the public TestFlight link for the Apple App Store (ASSIGNMENT_10 §4.5). Found: no such file, or it is not valid JSON.',
+     "week10/review_account.json, barındırma yerinde tanımladığın gibi uygulamanın inceleme hesabını içermeli: email içinde adres ve code içinde 4 rakam; build içinde de yeni build'inin linki: Expo ile yapılmış bir Android uygulaması için expo.dev linki, başka bir Android uygulaması için bir GitHub release'inin linki, Apple App Store için TestFlight'ın herkese açık linki (ASSIGNMENT_10 §4.5). Bulunan: böyle bir dosya yok ya da geçerli bir JSON değil."),
+    ('week10/review_account.json must hold the review account of your app, the address in email and the 4 digits in code, as set on your host, and in build the link of your new build: the expo.dev link for an Expo Android app, the link of a GitHub release for another Android app, or the public TestFlight link for the Apple App Store (ASSIGNMENT_10 §4.5). Found: no valid address in email.',
+     "week10/review_account.json, barındırma yerinde tanımladığın gibi uygulamanın inceleme hesabını içermeli: email içinde adres ve code içinde 4 rakam; build içinde de yeni build'inin linki: Expo ile yapılmış bir Android uygulaması için expo.dev linki, başka bir Android uygulaması için bir GitHub release'inin linki, Apple App Store için TestFlight'ın herkese açık linki (ASSIGNMENT_10 §4.5). Bulunan: email içinde geçerli bir adres yok."),
+    ('week10/review_account.json must hold the review account of your app, the address in email and the 4 digits in code, as set on your host, and in build the link of your new build: the expo.dev link for an Expo Android app, the link of a GitHub release for another Android app, or the public TestFlight link for the Apple App Store (ASSIGNMENT_10 §4.5). Found: the code is not 4 digits.',
+     "week10/review_account.json, barındırma yerinde tanımladığın gibi uygulamanın inceleme hesabını içermeli: email içinde adres ve code içinde 4 rakam; build içinde de yeni build'inin linki: Expo ile yapılmış bir Android uygulaması için expo.dev linki, başka bir Android uygulaması için bir GitHub release'inin linki, Apple App Store için TestFlight'ın herkese açık linki (ASSIGNMENT_10 §4.5). Bulunan: kod 4 rakam değil."),
+    ('week10/review_account.json must hold the review account of your app, the address in email and the 4 digits in code, as set on your host, and in build the link of your new build: the expo.dev link for an Expo Android app, the link of a GitHub release for another Android app, or the public TestFlight link for the Apple App Store (ASSIGNMENT_10 §4.5). Found: no expo link in build.',
+     "week10/review_account.json, barındırma yerinde tanımladığın gibi uygulamanın inceleme hesabını içermeli: email içinde adres ve code içinde 4 rakam; build içinde de yeni build'inin linki: Expo ile yapılmış bir Android uygulaması için expo.dev linki, başka bir Android uygulaması için bir GitHub release'inin linki, Apple App Store için TestFlight'ın herkese açık linki (ASSIGNMENT_10 §4.5). Bulunan: build içinde expo.dev linki yok."),
+    ('week10/review_account.json must hold the review account of your app, the address in email and the 4 digits in code, as set on your host, and in build the link of your new build: the expo.dev link for an Expo Android app, the link of a GitHub release for another Android app, or the public TestFlight link for the Apple App Store (ASSIGNMENT_10 §4.5). Found: no release link in build.',
+     "week10/review_account.json, barındırma yerinde tanımladığın gibi uygulamanın inceleme hesabını içermeli: email içinde adres ve code içinde 4 rakam; build içinde de yeni build'inin linki: Expo ile yapılmış bir Android uygulaması için expo.dev linki, başka bir Android uygulaması için bir GitHub release'inin linki, Apple App Store için TestFlight'ın herkese açık linki (ASSIGNMENT_10 §4.5). Bulunan: build içinde GitHub release linki yok."),
+    ('week10/review_account.json must hold the review account of your app, the address in email and the 4 digits in code, as set on your host, and in build the link of your new build: the expo.dev link for an Expo Android app, the link of a GitHub release for another Android app, or the public TestFlight link for the Apple App Store (ASSIGNMENT_10 §4.5). Found: no testflight link in build.',
+     "week10/review_account.json, barındırma yerinde tanımladığın gibi uygulamanın inceleme hesabını içermeli: email içinde adres ve code içinde 4 rakam; build içinde de yeni build'inin linki: Expo ile yapılmış bir Android uygulaması için expo.dev linki, başka bir Android uygulaması için bir GitHub release'inin linki, Apple App Store için TestFlight'ın herkese açık linki (ASSIGNMENT_10 §4.5). Bulunan: build içinde TestFlight linki yok."),
+    ('week10/review_account.json must hold the review account of your app, the address in email and the 4 digits in code, as set on your host, and in build the link of your new build: the expo.dev link for an Expo Android app, the link of a GitHub release for another Android app, or the public TestFlight link for the Apple App Store (ASSIGNMENT_10 §4.5). Found: the review account and the build.',
+     "week10/review_account.json, barındırma yerinde tanımladığın gibi uygulamanın inceleme hesabını içermeli: email içinde adres ve code içinde 4 rakam; build içinde de yeni build'inin linki: Expo ile yapılmış bir Android uygulaması için expo.dev linki, başka bir Android uygulaması için bir GitHub release'inin linki, Apple App Store için TestFlight'ın herkese açık linki (ASSIGNMENT_10 §4.5). Bulunan: inceleme hesabı ve build var."),
+    ('store.json S5 is filled in',
+     'store.json S5 dolu'),
+    ('week04/store.json S5 must have the date of the submission, the version, the status (in review, approved or rejected), the number of screenshots in the listing (at least two), the https address of your privacy text, and in evidence a screenshot of the submission saved in week04/, and no e-mail address. Found: no S5.',
+     'week04/store.json S5 içinde gönderimin tarihi, sürüm, durum (in review, approved ya da rejected), mağaza sayfasındaki ekran görüntülerinin sayısı (en az iki), gizlilik metninin https adresi ve evidence içinde week04/ içine kaydedilmiş gönderimin bir ekran görüntüsü olmalı ve hiçbir e-posta adresi olmamalı. Bulunan: S5 yok.'),
+    ('week04/store.json S5 must have the date of the submission, the version, the status (in review, approved or rejected), the number of screenshots in the listing (at least two), the https address of your privacy text, and in evidence a screenshot of the submission saved in week04/, and no e-mail address. Found: one of them missing or wrong.',
+     'week04/store.json S5 içinde gönderimin tarihi, sürüm, durum (in review, approved ya da rejected), mağaza sayfasındaki ekran görüntülerinin sayısı (en az iki), gizlilik metninin https adresi ve evidence içinde week04/ içine kaydedilmiş gönderimin bir ekran görüntüsü olmalı ve hiçbir e-posta adresi olmamalı. Bulunan: bunlardan biri eksik ya da yanlış.'),
+    # --- Week 11: the store pre-review (7 Dec 2026) -----------------------------------------------------------
+    ('week11/store_check_11.md names your store, the version that you tested and your phone',
+     'week11/store_check_11.md mağazanı, denediğin sürümü ve telefonunu anıyor'),
+    ('The first lines of week11/store_check_11.md must name your store, the version of your app that you tested and your phone. Found: no such file.',
+     'week11/store_check_11.md dosyasının ilk satırları mağazanı, uygulamanın denediğin sürümünü ve telefonunu anmalı. Bulunan: böyle bir dosya yok.'),
+    ('The first lines of week11/store_check_11.md must name your store, the version of your app that you tested and your phone. Found: the line {k} is empty.',
+     'week11/store_check_11.md dosyasının ilk satırları mağazanı, uygulamanın denediğin sürümünü ve telefonunu anmalı. Bulunan: {k} satırı boş.'),
+    ('The first lines of week11/store_check_11.md must name your store, the version of your app that you tested and your phone. Found: every line is filled in.',
+     'week11/store_check_11.md dosyasının ilk satırları mağazanı, uygulamanın denediğin sürümünü ve telefonunu anmalı. Bulunan: her satır dolu.'),
+    ('every item of the checklist in week11/store_check_11.md has its result and a note',
+     'week11/store_check_11.md içindeki kontrol listesinin her maddesinin sonucu ve notu var'),
+    ('In part A of week11/store_check_11.md, every one of the ten items must have its result (ok, problem or n/a) and a note of one sentence that says what you tried and what you saw. Found: no such file.',
+     'week11/store_check_11.md dosyasının A kısmında on maddenin her birinin sonucu (ok, problem ya da n/a) ve ne denediğini, ne gördüğünü söyleyen bir cümlelik notu olmalı. Bulunan: böyle bir dosya yok.'),
+    ('In part A of week11/store_check_11.md, every one of the ten items must have its result (ok, problem or n/a) and a note of one sentence that says what you tried and what you saw. Found: {n} item in the table.',
+     'week11/store_check_11.md dosyasının A kısmında on maddenin her birinin sonucu (ok, problem ya da n/a) ve ne denediğini, ne gördüğünü söyleyen bir cümlelik notu olmalı. Bulunan: tabloda {n} madde.'),
+    ('In part A of week11/store_check_11.md, every one of the ten items must have its result (ok, problem or n/a) and a note of one sentence that says what you tried and what you saw. Found: {n} items in the table.',
+     'week11/store_check_11.md dosyasının A kısmında on maddenin her birinin sonucu (ok, problem ya da n/a) ve ne denediğini, ne gördüğünü söyleyen bir cümlelik notu olmalı. Bulunan: tabloda {n} madde.'),
+    ('In part A of week11/store_check_11.md, every one of the ten items must have its result (ok, problem or n/a) and a note of one sentence that says what you tried and what you saw. Found: item {n} has no result or no note.',
+     'week11/store_check_11.md dosyasının A kısmında on maddenin her birinin sonucu (ok, problem ya da n/a) ve ne denediğini, ne gördüğünü söyleyen bir cümlelik notu olmalı. Bulunan: {n}. maddenin sonucu ya da notu yok.'),
+    ('In part A of week11/store_check_11.md, every one of the ten items must have its result (ok, problem or n/a) and a note of one sentence that says what you tried and what you saw. Found: every item is filled in.',
+     'week11/store_check_11.md dosyasının A kısmında on maddenin her birinin sonucu (ok, problem ya da n/a) ve ne denediğini, ne gördüğünü söyleyen bir cümlelik notu olmalı. Bulunan: her madde dolu.'),
+    ('the critical reviewer in week11/store_check_11.md has the three reasons and your checks',
+     'week11/store_check_11.md içindeki eleştirel gözden geçirenin üç nedeni ve senin kontrollerin var'),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: no such file.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: böyle bir dosya yok."),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: B.1 is empty.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: B.1 boş."),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: B.2 is empty.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: B.2 boş."),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: {n} reason in the table of B.3.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: B.3 tablosunda {n} neden."),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: {n} reasons in the table of B.3.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: B.3 tablosunda {n} neden."),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: reason {n} has no link or no finding.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: {n}. nedenin linki ya da bulgusu yok."),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: the line Answered is empty.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: Answered satırı boş."),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: the line Wrong is empty.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: Wrong satırı boş."),
+    ("Part B of week11/store_check_11.md must hold what you asked (B.1), the assistant's three reasons word for word (B.2), and in B.3 for each reason the link of the guideline page that you read and what you found there, then the reason that you answered and the reason that is wrong. Found: every part is filled in.",
+     "week11/store_check_11.md dosyasının B kısmı ne sorduğunu (B.1), asistanın üç nedenini kelimesi kelimesine (B.2) ve B.3'te her neden için okuduğun kural sayfasının linkini ve orada ne bulduğunu, sonra yanıtladığın nedeni ve yanlış olan nedeni içermeli. Bulunan: her kısım dolu."),
+    ('week11/prereview_given.json records the two apps that you reviewed',
+     'week11/prereview_given.json incelediğin iki uygulamayı kaydediyor'),
+    ("week11/prereview_given.json must have two reviews of two classmates' apps: for each, the 9-digit number of the owner, your device, the version that you installed, the number of the issue that you opened in the owner's repository and the number of findings in it. Found: no such file, or it is not valid JSON.",
+     "week11/prereview_given.json iki sınıf arkadaşının uygulamasının iki incelemesini içermeli: her biri için sahibinin 9 haneli numarası, cihazın, kurduğun sürüm, sahibinin repo'sunda açtığın issue'nun numarası ve içindeki bulgu sayısı. Bulunan: böyle bir dosya yok ya da geçerli bir JSON değil."),
+    ("week11/prereview_given.json must have two reviews of two classmates' apps: for each, the 9-digit number of the owner, your device, the version that you installed, the number of the issue that you opened in the owner's repository and the number of findings in it. Found: {n} review.",
+     "week11/prereview_given.json iki sınıf arkadaşının uygulamasının iki incelemesini içermeli: her biri için sahibinin 9 haneli numarası, cihazın, kurduğun sürüm, sahibinin repo'sunda açtığın issue'nun numarası ve içindeki bulgu sayısı. Bulunan: {n} inceleme."),
+    ("week11/prereview_given.json must have two reviews of two classmates' apps: for each, the 9-digit number of the owner, your device, the version that you installed, the number of the issue that you opened in the owner's repository and the number of findings in it. Found: {n} reviews.",
+     "week11/prereview_given.json iki sınıf arkadaşının uygulamasının iki incelemesini içermeli: her biri için sahibinin 9 haneli numarası, cihazın, kurduğun sürüm, sahibinin repo'sunda açtığın issue'nun numarası ve içindeki bulgu sayısı. Bulunan: {n} inceleme."),
+    ("week11/prereview_given.json must have two reviews of two classmates' apps: for each, the 9-digit number of the owner, your device, the version that you installed, the number of the issue that you opened in the owner's repository and the number of findings in it. Found: review {n} is not complete.",
+     "week11/prereview_given.json iki sınıf arkadaşının uygulamasının iki incelemesini içermeli: her biri için sahibinin 9 haneli numarası, cihazın, kurduğun sürüm, sahibinin repo'sunda açtığın issue'nun numarası ve içindeki bulgu sayısı. Bulunan: {n}. inceleme eksik."),
+    ("week11/prereview_given.json must have two reviews of two classmates' apps: for each, the 9-digit number of the owner, your device, the version that you installed, the number of the issue that you opened in the owner's repository and the number of findings in it. Found: your own number as owner.",
+     "week11/prereview_given.json iki sınıf arkadaşının uygulamasının iki incelemesini içermeli: her biri için sahibinin 9 haneli numarası, cihazın, kurduğun sürüm, sahibinin repo'sunda açtığın issue'nun numarası ve içindeki bulgu sayısı. Bulunan: sahip olarak kendi numaran yazılı."),
+    ("week11/prereview_given.json must have two reviews of two classmates' apps: for each, the 9-digit number of the owner, your device, the version that you installed, the number of the issue that you opened in the owner's repository and the number of findings in it. Found: the same owner twice.",
+     "week11/prereview_given.json iki sınıf arkadaşının uygulamasının iki incelemesini içermeli: her biri için sahibinin 9 haneli numarası, cihazın, kurduğun sürüm, sahibinin repo'sunda açtığın issue'nun numarası ve içindeki bulgu sayısı. Bulunan: aynı sahip iki kez yazılı."),
+    ("week11/prereview_given.json must have two reviews of two classmates' apps: for each, the 9-digit number of the owner, your device, the version that you installed, the number of the issue that you opened in the owner's repository and the number of findings in it. Found: two complete reviews.",
+     "week11/prereview_given.json iki sınıf arkadaşının uygulamasının iki incelemesini içermeli: her biri için sahibinin 9 haneli numarası, cihazın, kurduğun sürüm, sahibinin repo'sunda açtığın issue'nun numarası ve içindeki bulgu sayısı. Bulunan: iki tam inceleme."),
+    ('week11/prereview_received.json records the classmate who reviewed your app',
+     'week11/prereview_received.json uygulamanı inceleyen sınıf arkadaşını kaydediyor'),
+    ('week11/prereview_received.json must have the review of your app by a classmate: the 9-digit number of the reviewer, the number of the issue that they opened in your repository and the number of findings in it. Found: no such file, or it is not valid JSON.',
+     "week11/prereview_received.json uygulamanın bir sınıf arkadaşın tarafından yapılan incelemesini içermeli: inceleyenin 9 haneli numarası, repo'nda açtığı issue'nun numarası ve içindeki bulgu sayısı. Bulunan: böyle bir dosya yok ya da geçerli bir JSON değil."),
+    ('week11/prereview_received.json must have the review of your app by a classmate: the 9-digit number of the reviewer, the number of the issue that they opened in your repository and the number of findings in it. Found: no review.',
+     "week11/prereview_received.json uygulamanın bir sınıf arkadaşın tarafından yapılan incelemesini içermeli: inceleyenin 9 haneli numarası, repo'nda açtığı issue'nun numarası ve içindeki bulgu sayısı. Bulunan: hiç inceleme yok."),
+    ('week11/prereview_received.json must have the review of your app by a classmate: the 9-digit number of the reviewer, the number of the issue that they opened in your repository and the number of findings in it. Found: review {n} is not complete.',
+     "week11/prereview_received.json uygulamanın bir sınıf arkadaşın tarafından yapılan incelemesini içermeli: inceleyenin 9 haneli numarası, repo'nda açtığı issue'nun numarası ve içindeki bulgu sayısı. Bulunan: {n}. inceleme eksik."),
+    ('week11/prereview_received.json must have the review of your app by a classmate: the 9-digit number of the reviewer, the number of the issue that they opened in your repository and the number of findings in it. Found: your own number as reviewer.',
+     "week11/prereview_received.json uygulamanın bir sınıf arkadaşın tarafından yapılan incelemesini içermeli: inceleyenin 9 haneli numarası, repo'nda açtığı issue'nun numarası ve içindeki bulgu sayısı. Bulunan: inceleyen olarak kendi numaran yazılı."),
+    ('week11/prereview_received.json must have the review of your app by a classmate: the 9-digit number of the reviewer, the number of the issue that they opened in your repository and the number of findings in it. Found: a complete review.',
+     "week11/prereview_received.json uygulamanın bir sınıf arkadaşın tarafından yapılan incelemesini içermeli: inceleyenin 9 haneli numarası, repo'nda açtığı issue'nun numarası ve içindeki bulgu sayısı. Bulunan: tam bir inceleme."),
+    ('week11/server_check.png is there',
+     'week11/server_check.png var'),
+    ('week11/server_check.png must be the screenshot of your app after you logged in with Demo on mobile data (a .png or .jpg file). Found: no such file.',
+     'week11/server_check.png, mobil veride Demo ile giriş yaptıktan sonra uygulamanın ekran görüntüsü olmalı (.png ya da .jpg dosyası). Bulunan: böyle bir dosya yok.'),
+    ('week11/store_check_11.md has its host part',
+     'week11/store_check_11.md dosyasının host kısmı var'),
+    ("In part C of week11/store_check_11.md, the Server row must name the host, the plan, the day the plan ends, the link of the host's page where you read it and the day you checked it, and the line Data after a restart must be filled in. Found: no such file.",
+     "week11/store_check_11.md dosyasının C kısmında Server satırı host'u, planı, planın bittiği günü, bunu okuduğun host sayfasının linkini ve kontrol ettiğin günü anmalı; Data after a restart satırı da dolu olmalı. Bulunan: böyle bir dosya yok."),
+    ("In part C of week11/store_check_11.md, the Server row must name the host, the plan, the day the plan ends, the link of the host's page where you read it and the day you checked it, and the line Data after a restart must be filled in. Found: no Server row.",
+     "week11/store_check_11.md dosyasının C kısmında Server satırı host'u, planı, planın bittiği günü, bunu okuduğun host sayfasının linkini ve kontrol ettiğin günü anmalı; Data after a restart satırı da dolu olmalı. Bulunan: Server satırı yok."),
+    ("In part C of week11/store_check_11.md, the Server row must name the host, the plan, the day the plan ends, the link of the host's page where you read it and the day you checked it, and the line Data after a restart must be filled in. Found: the Server row is not complete.",
+     "week11/store_check_11.md dosyasının C kısmında Server satırı host'u, planı, planın bittiği günü, bunu okuduğun host sayfasının linkini ve kontrol ettiğin günü anmalı; Data after a restart satırı da dolu olmalı. Bulunan: Server satırı eksik."),
+    ("In part C of week11/store_check_11.md, the Server row must name the host, the plan, the day the plan ends, the link of the host's page where you read it and the day you checked it, and the line Data after a restart must be filled in. Found: no link in the Server row.",
+     "week11/store_check_11.md dosyasının C kısmında Server satırı host'u, planı, planın bittiği günü, bunu okuduğun host sayfasının linkini ve kontrol ettiğin günü anmalı; Data after a restart satırı da dolu olmalı. Bulunan: Server satırında link yok."),
+    ("In part C of week11/store_check_11.md, the Server row must name the host, the plan, the day the plan ends, the link of the host's page where you read it and the day you checked it, and the line Data after a restart must be filled in. Found: the line Data after a restart is empty.",
+     "week11/store_check_11.md dosyasının C kısmında Server satırı host'u, planı, planın bittiği günü, bunu okuduğun host sayfasının linkini ve kontrol ettiğin günü anmalı; Data after a restart satırı da dolu olmalı. Bulunan: Data after a restart satırı boş."),
+    ("In part C of week11/store_check_11.md, the Server row must name the host, the plan, the day the plan ends, the link of the host's page where you read it and the day you checked it, and the line Data after a restart must be filled in. Found: every part is filled in.",
+     "week11/store_check_11.md dosyasının C kısmında Server satırı host'u, planı, planın bittiği günü, bunu okuduğun host sayfasının linkini ve kontrol ettiğin günü anmalı; Data after a restart satırı da dolu olmalı. Bulunan: her kısım dolu."),
+    ('every finding in part D of week11/store_check_11.md has a decision',
+     'week11/store_check_11.md dosyasının D kısmındaki her bulgunun bir kararı var'),
+    ('In part D of week11/store_check_11.md, every finding of the checklist, of the critical reviewer and of your classmates must have a row with its source and its decision: fixed, with the version of the new build and the number of your issue, or not fixed, with the reason. Found: no such file.',
+     "week11/store_check_11.md dosyasının D kısmında kontrol listesinin, eleştirel gözden geçirenin ve sınıf arkadaşlarının her bulgusunun, kaynağı ve kararıyla bir satırı olmalı: fixed ise yeni build'in sürümü ve issue'nun numarası, not fixed ise nedeni. Bulunan: böyle bir dosya yok."),
+    ('In part D of week11/store_check_11.md, every finding of the checklist, of the critical reviewer and of your classmates must have a row with its source and its decision: fixed, with the version of the new build and the number of your issue, or not fixed, with the reason. Found: no finding in the table.',
+     "week11/store_check_11.md dosyasının D kısmında kontrol listesinin, eleştirel gözden geçirenin ve sınıf arkadaşlarının her bulgusunun, kaynağı ve kararıyla bir satırı olmalı: fixed ise yeni build'in sürümü ve issue'nun numarası, not fixed ise nedeni. Bulunan: tabloda hiç bulgu yok."),
+    ('In part D of week11/store_check_11.md, every finding of the checklist, of the critical reviewer and of your classmates must have a row with its source and its decision: fixed, with the version of the new build and the number of your issue, or not fixed, with the reason. Found: row {n} is not complete.',
+     "week11/store_check_11.md dosyasının D kısmında kontrol listesinin, eleştirel gözden geçirenin ve sınıf arkadaşlarının her bulgusunun, kaynağı ve kararıyla bir satırı olmalı: fixed ise yeni build'in sürümü ve issue'nun numarası, not fixed ise nedeni. Bulunan: {n}. satır eksik."),
+    ('In part D of week11/store_check_11.md, every finding of the checklist, of the critical reviewer and of your classmates must have a row with its source and its decision: fixed, with the version of the new build and the number of your issue, or not fixed, with the reason. Found: every finding has a decision.',
+     "week11/store_check_11.md dosyasının D kısmında kontrol listesinin, eleştirel gözden geçirenin ve sınıf arkadaşlarının her bulgusunun, kaynağı ve kararıyla bir satırı olmalı: fixed ise yeni build'in sürümü ve issue'nun numarası, not fixed ise nedeni. Bulunan: her bulgunun bir kararı var."),
     # a course test the entries above do not name (they come first, so every LOGIN_NN of the table has its own Turkish)
     ('course test {k}: {w}', 'ders testi {k}: {w}'),
     ('Course test {k} ({w}) must pass. Found: {f}.', '{k} ders testi ({w}) geçmeli. Bulunan: {f}.'),

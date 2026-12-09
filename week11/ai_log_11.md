@@ -10,9 +10,9 @@
 
 | What for | Assistant | What I asked, in short | How I checked it | What I did with it | Commit |
 |---|---|---|---|---|---|
-| Critical reviewer simulation for store_check_11.md | Gemini | Act as a strict Huawei AppGallery reviewer and give 3 rejection reasons for HabitTribe v1.0.3 | Verified each reason against the official Huawei AppGallery Review Guidelines page | Kept reasons 1 and 2, refuted reason 3 because Play Integrity does not apply to AppGallery | d0422c9 |
-| Auto-login and direct home screen navigation for v1.0.4 | Gemini | Refactor index.tsx and _layout.tsx to bypass the login screen and bump app.json to v1.0.4 | Checked the full diff, verified backend reviewer credentials on Render, and ran server tests | Kept the auto-session logic in index.tsx and version bump in app.json | HEAD |
-| Verify week11/requirements.txt dependencies | Gemini | Check whether server imports require adding extra packages to week11/requirements.txt | Listed all Python imports across server/*.py and compared them with week06 and week09 requirements | Kept the existing -r ../week09/requirements.txt reference since no extra packages were added | HEAD |
+| Critical reviewer simulation for store_check_11.md | Gemini | Act as a strict Huawei AppGallery reviewer and give 3 rejection reasons for HabitTribe v1.0.3 | Verified each reason against the official Huawei AppGallery Review Guidelines page | Kept reasons 1 and 2, refuted reason 3 because Play Integrity does not apply to AppGallery | e6ebfd7 |
+| Auto-login and direct home screen navigation for v1.0.4 | Gemini | Refactor index.tsx and _layout.tsx to bypass the login screen and bump app.json to v1.0.4 | Checked the full diff, verified backend reviewer credentials on Render, and ran server tests | Kept the auto-session logic in index.tsx and version bump in app.json | e6ebfd7 |
+| Verify week11/requirements.txt dependencies | Gemini | Check whether server imports require adding extra packages to week11/requirements.txt | Listed all Python imports across server/*.py and compared them with week06 and week09 requirements | Kept the existing -r ../week09/requirements.txt reference since no extra packages were added | not kept |
 
 ## 3. How I worked with assistants this week
 
