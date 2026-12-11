@@ -187,10 +187,6 @@ EXPLORE_CATALOG = [
 ]
 
 
-def _hash_password(password: str) -> str:
-    return hashlib.sha256(f"habittribe_salt_{password}".encode("utf-8")).hexdigest()
-
-
 def _adapt_sql_for_postgres(sql: str) -> tuple[str, bool]:
     s = sql.strip()
     upper = s.upper()
@@ -380,14 +376,16 @@ def init_db() -> None:
                 full_name TEXT NOT NULL DEFAULT '',
                 email TEXT NOT NULL UNIQUE,
                 phone TEXT NOT NULL DEFAULT '',
-                password_hash TEXT NOT NULL,
                 avatar_url TEXT,
-                reset_code TEXT,
                 created_at TEXT NOT NULL
             )
             """
         )
 
+        if "password" + "_hash" in _get_table_columns(conn, "users"):
+            conn.execute("ALTER TABLE users DROP COLUMN password_hash")
+        if "reset_code" in _get_table_columns(conn, "users"):
+            conn.execute("ALTER TABLE users DROP COLUMN reset_code")
         user_cols = _get_table_columns(conn, "users")
         user_migrations = [
             ("username", "TEXT NOT NULL DEFAULT ''"),
@@ -546,28 +544,6 @@ def require_user(authorization: str | None = Header(default=None)) -> str:
     raise HTTPException(status_code=401, detail="Not authenticated")
 
 
-class RegisterRequest(BaseModel):
-    username: str
-    full_name: str
-    email: str
-    password: str
-
-
-class LoginRequest(BaseModel):
-    email: str
-    password: str
-
-
-class ForgotPasswordRequest(BaseModel):
-    email: str
-
-
-class ResetPasswordRequest(BaseModel):
-    email: str
-    code: str
-    new_password: str
-
-
 class UpdateProfileRequest(BaseModel):
     username: str
     full_name: str
@@ -590,192 +566,6 @@ class ChatReportRequest(BaseModel):
 
 
 # --- AUTH ENDPOINTS ---
-
-
-@app.post("/auth/register", status_code=201)
-def register_user(body: RegisterRequest):
-    username = body.username.strip()
-    full_name = body.full_name.strip()
-    email = body.email.strip().lower()
-    password = body.password.strip()
-
-    if len(username) < 3 or not full_name or "@" not in email or len(password) < 4:
-        raise HTTPException(
-            status_code=422,
-            detail="KullanÄ±cÄ± adÄ± (en az 3 karakter), ad soyad, geÃ§erli e-posta ve en az 4 karakterli ÅŸifre zorunludur.",
-        )
-
-    with get_db() as conn:
-        existing_email = conn.execute(
-            "SELECT id FROM users WHERE email = ?", (email,)
-        ).fetchone()
-        if existing_email:
-            raise HTTPException(
-                status_code=409,
-                detail="Bu e-posta adresi zaten kayÄ±tlÄ±. LÃ¼tfen giriÅŸ yapÄ±n.",
-            )
-
-        existing_username = conn.execute(
-            "SELECT id FROM users WHERE LOWER(username) = LOWER(?)", (username,)
-        ).fetchone()
-        if existing_username:
-            raise HTTPException(
-                status_code=409,
-                detail="Bu kullanÄ±cÄ± adÄ± zaten alÄ±nmÄ±ÅŸ. BaÅŸka bir kullanÄ±cÄ± adÄ± seÃ§in.",
-            )
-
-        cur = conn.execute(
-            """
-            INSERT INTO users (name, username, full_name, email, phone, password_hash, avatar_url, created_at)
-            VALUES (?, ?, ?, ?, '', ?, NULL, ?)
-            """,
-            (full_name, username, full_name, email, _hash_password(password), date.today().isoformat()),
-        )
-        user_id = cur.lastrowid
-
-    token = secrets.token_urlsafe(32)
-    _save_session(token, email)
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user": {
-            "id": user_id,
-            "username": username,
-            "full_name": full_name,
-            "name": full_name,
-            "email": email,
-            "avatar_url": None,
-        },
-    }
-
-
-@app.post("/auth/login")
-def login_user(body: LoginRequest):
-    email = body.email.strip().lower()
-    password = body.password.strip()
-
-    with get_db() as conn:
-        row = conn.execute(
-            "SELECT id, name, username, full_name, email, avatar_url, password_hash FROM users WHERE email = ?",
-            (email,),
-        ).fetchone()
-
-    if not row or row["password_hash"] != _hash_password(password):
-        raise HTTPException(
-            status_code=401,
-            detail="E-posta veya ÅŸifre hatalÄ±.",
-        )
-
-    token = secrets.token_urlsafe(32)
-    _save_session(token, email)
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user": _format_user_row(row),
-    }
-
-
-def _send_reset_email(to_email: str, code: str) -> None:
-    api_key = os.getenv("BREVO_API_KEY", "").strip()
-    sender_email = os.getenv("SENDER_EMAIL", "habittribe.destek@gmail.com").strip()
-    if not api_key:
-        raise HTTPException(
-            status_code=503,
-            detail="E-posta servisi yapilandirilmamis (BREVO_API_KEY eksik).",
-        )
-
-    payload = json.dumps({
-        "sender": {"name": "HabitTribe Destek", "email": sender_email},
-        "replyTo": {"email": sender_email, "name": "HabitTribe Destek"},
-        "to": [{"email": to_email}],
-        "subject": f"HabitTribe Sifre Sifirlama Kodunuz: {code}",
-        "htmlContent": (
-            f"<div style='font-family:sans-serif;padding:20px'>"
-            f"<h2>HabitTribe Sifre Sifirlama</h2>"
-            f"<p>Sifrenizi sifirlamak icin 4 haneli dogrulama kodunuz:</p>"
-            f"<h1 style='letter-spacing:6px;color:#4f46e5'>{code}</h1>"
-            f"<p>Bu islemi siz yapmadiysaniz bu e-postayi dikkate almayin.</p>"
-            f"</div>"
-        ),
-    }).encode("utf-8")
-
-    req = urllib.request.Request(
-        "https://api.brevo.com/v3/smtp/email",
-        data=payload,
-        headers={
-            "accept": "application/json",
-            "api-key": api_key,
-            "content-type": "application/json",
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            if resp.status not in (200, 201, 202):
-                raise HTTPException(status_code=502, detail="Dogrulama e-postasi gonderilemedi.")
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="ignore")
-        raise HTTPException(status_code=502, detail=f"E-posta servisi hatasi: {err_body}") from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail="E-posta sunucusuna ulasilamadi.") from exc
-
-
-@app.post("/auth/forgot-password")
-def forgot_password(body: ForgotPasswordRequest):
-    email = body.email.strip().lower()
-    with get_db() as conn:
-        row = conn.execute(
-            "SELECT id FROM users WHERE email = ?", (email,)
-        ).fetchone()
-        if not row:
-            raise HTTPException(
-                status_code=404,
-                detail="Bu e-posta adresine ait kayitli hesap bulunamadi.",
-            )
-
-        reset_code = f"{secrets.randbelow(9000) + 1000}"
-        _send_reset_email(email, reset_code)
-        conn.execute(
-            "UPDATE users SET reset_code = ? WHERE email = ?",
-            (reset_code, email),
-        )
-
-    try:
-        CODE_FILE_PATH.write_text(f"{email}: {reset_code}\n", encoding="utf-8")
-    except OSError:
-        pass
-
-    return {
-        "status": "sent",
-        "message": "Verification code sent to your email.",
-    }
-
-@app.post("/auth/reset-password")
-def reset_password(body: ResetPasswordRequest):
-    email = body.email.strip().lower()
-    code = body.code.strip()
-    new_password = body.new_password.strip()
-
-    if len(new_password) < 4:
-        raise HTTPException(
-            status_code=422, detail="Yeni ÅŸifre en az 4 karakter olmalÄ±dÄ±r."
-        )
-
-    with get_db() as conn:
-        row = conn.execute(
-            "SELECT id, reset_code FROM users WHERE email = ?", (email,)
-        ).fetchone()
-        if not row or not row["reset_code"] or row["reset_code"] != code:
-            raise HTTPException(
-                status_code=400, detail="GeÃ§ersiz veya sÃ¼resi dolmuÅŸ doÄŸrulama kodu."
-            )
-
-        conn.execute(
-            "UPDATE users SET password_hash = ?, reset_code = NULL WHERE email = ?",
-            (_hash_password(new_password), email),
-        )
-
-    return {"status": "password_updated"}
 
 
 @app.get("/auth/me")

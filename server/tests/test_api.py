@@ -6,7 +6,6 @@ from unittest.mock import MagicMock, patch
 os.environ["SMTP_SERVER"] = "localhost"
 os.environ["SMTP_PORT"] = "1025"
 os.environ["SMTP_USER"] = "test@atlas.edu.tr"
-os.environ["SMTP_PASSWORD"] = "testpass"
 
 from fastapi.testclient import TestClient
 
@@ -103,18 +102,16 @@ def _smart_post(keyword: str, fallback_paths: list[str], json_data: dict):
 
 
 def test_TC_001_01_request_code_old():
-    with patch("smtplib.SMTP") as mock_smtp, patch("smtplib.SMTP_SSL") as mock_ssl:
-        instance = MagicMock()
-        mock_smtp.return_value.__enter__.return_value = instance
-        mock_ssl.return_value.__enter__.return_value = instance
+    with tempfile.TemporaryDirectory() as temp_dir:
+        code_file = os.path.join(temp_dir, "request_code.txt")
+        with patch.dict(os.environ, {"AIASD_CODE_FILE": code_file}):
+            response = _smart_post(
+                "code",
+                ["/auth/code", "/code", "/api/v1/auth/code"],
+                {"email": "student@atlas.edu.tr"},
+            )
 
-        response = _smart_post(
-            "code",
-            ["/auth/code", "/code", "/api/v1/auth/code"],
-            {"email": "student@atlas.edu.tr"},
-        )
-
-        assert response.status_code in (200, 201)
+            assert response.status_code in (200, 201)
 
 
 def test_TC_001_02_login_old():
