@@ -21,7 +21,7 @@ import { getAuthToken, getAuthUser, setAuthUser, resolveAvatarUri } from '@/cons
 import { useTheme } from '../context/ThemeContext';
 import { useFocusSession } from '../context/FocusContext';
 
-const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aiasd-project-hlx6.onrender.com';
 
 interface HabitItem {
   id: string;

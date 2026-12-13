@@ -24,7 +24,7 @@ import {
   ensureNotificationChannel,
 } from '../utils/notifications';
 
-const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aiasd-project-hlx6.onrender.com';
 
 export interface ActiveFocusSession {
   habitId: string;

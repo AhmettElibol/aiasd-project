@@ -124,7 +124,7 @@ export default function CourseLoginScreen() {
       const data = await res.json().catch(() => ({}));
       const token = data.access_token || data.token;
       if (!res.ok || !token) {
-        setError(data.detail || 'Demo login could not be completed.');
+        setError(data.detail || String(t('privacyModal.demoError')));
         return;
       }
       setAuthToken(token);
@@ -271,7 +271,7 @@ export default function CourseLoginScreen() {
                 style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}
                 onPress={() => setShowPolicyFull(true)}
               >
-                Privacy Policy & User Agreement
+                {t('privacyModal.linkText')}
               </Text>
               .
             </Text>
@@ -337,7 +337,7 @@ export default function CourseLoginScreen() {
             <View style={styles.modalHeader}>
               <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
               <Text style={[styles.modalTitle, { color: colors.text }]}>
-                Privacy Policy — HabitTribe
+                {t('privacyModal.title')}
               </Text>
             </View>
 
@@ -367,7 +367,7 @@ export default function CourseLoginScreen() {
             <TouchableOpacity style={styles.webPolicyLinkRow} onPress={openFullPrivacyPage}>
               <Ionicons name="open-outline" size={16} color={colors.primary} />
               <Text style={[styles.webPolicyLinkText, { color: colors.primary }]}>
-                Open Full Privacy Policy in Browser
+                {t('privacyModal.openBrowser')}
               </Text>
             </TouchableOpacity>
 
@@ -376,7 +376,7 @@ export default function CourseLoginScreen() {
                 style={[styles.modalPrimaryBtn, { backgroundColor: colors.primary }]}
                 onPress={acceptPrivacy}
               >
-                <Text style={styles.modalPrimaryBtnText}>Agree & Continue</Text>
+                <Text style={styles.modalPrimaryBtnText}>{t('privacyModal.agreeBtn')}</Text>
               </TouchableOpacity>
             </View>
           </View>

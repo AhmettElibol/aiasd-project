@@ -20,7 +20,7 @@ import { useTheme } from '../context/ThemeContext';
 import { scheduleHabitReminder } from '../utils/notifications';
 import { useFocusSession } from '../context/FocusContext';
 
-const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aiasd-project-hlx6.onrender.com';
 
 const CATEGORIES = [
   { value: 'Study', tr: 'Ders / Çalışma', en: 'Study', de: 'Lernen', ar: 'دراسة', fr: 'Étude' },

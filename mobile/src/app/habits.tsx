@@ -20,7 +20,7 @@ import { useFocusSession } from '../context/FocusContext';
 import { EditHabitModal, EditableHabit } from '../components/EditHabitModal';
 import { scheduleHabitReminder, cancelHabitReminder } from '../utils/notifications';
 
-const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aiasd-project-hlx6.onrender.com';
 
 interface HabitItem {
   id: string;

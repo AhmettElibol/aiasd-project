@@ -1,5 +1,5 @@
 import { BrandLogo } from '../components/BrandLogo';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -37,6 +37,7 @@ interface TribeMember {
   full_name?: string;
   email: string;
   avatar_url?: string | null;
+  cheered_today?: boolean;
 }
 
 const BADGE_ICON_MAP: Record<string, { name: keyof typeof Ionicons.glyphMap; color: string }> = {
@@ -64,12 +65,12 @@ export default function ProfileScreen() {
   const [receivedCheers, setReceivedCheers] = useState<string[]>([]);
   const [cheeringEmail, setCheeringEmail] = useState<string | null>(null);
 
-  // Profil düzenleme state'leri
   const [isEditing, setIsEditing] = useState(false);
   const [editUsername, setEditUsername] = useState('');
   const [editFullName, setEditFullName] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [editError, setEditError] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const fetchProfileAndTribe = async () => {
     const token = getAuthToken();
@@ -83,7 +84,7 @@ export default function ProfileScreen() {
         const meData = await meRes.json();
         const freshUser: AuthUser = {
           id: meData.id,
-          username: meData.username || meData.email?.split('@')[0] || 'kullanici',
+          username: meData.username || meData.email?.split('@')[0] || 'user',
           full_name: meData.full_name || meData.name || '',
           email: meData.email || '',
           avatar_url: meData.avatar_url || null,
@@ -117,7 +118,7 @@ export default function ProfileScreen() {
         setGamification(await gamRes.json());
       }
     } catch {
-      // Yerel önbellekteki kullanıcı bilgisi gösterilmeye devam eder
+      // Cached profile remains visible
     }
   };
 
@@ -133,9 +134,7 @@ export default function ProfileScreen() {
       await Share.share({
         message: `${String(t('tribe.shareText'))} ${inviteCode}`,
       });
-    } catch {
-      // Paylasim iptal edildi
-    }
+    } catch {}
   };
 
   const handleJoinTribe = async () => {
@@ -154,7 +153,7 @@ export default function ProfileScreen() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        Alert.alert(String(t('profile.errorTitle')), data.detail || 'Error');
+        Alert.alert(String(t('common.error')), data.detail || String(t('common.error')));
         return;
       }
       setJoinCodeInput('');
@@ -227,7 +226,7 @@ export default function ProfileScreen() {
         String(t('gamification.freezeBoughtMsg'))
       );
     } catch {
-      Alert.alert(String(t('profile.errorTitle')), String(t('profile.networkError')));
+      Alert.alert(String(t('common.error')), String(t('profile.connectionError')));
     } finally {
       setBuyingFreeze(false);
     }
@@ -246,7 +245,7 @@ export default function ProfileScreen() {
     const cleanFullName = editFullName.trim();
 
     if (cleanUsername.length < 3 || !cleanFullName) {
-      setEditError('Kullanıcı adı en az 3 karakter olmalı ve ad soyad boş bırakılmamalıdır.');
+      setEditError(String(t('profile.editProfileError')));
       return;
     }
 
@@ -267,7 +266,7 @@ export default function ProfileScreen() {
 
       const data = await res.json();
       if (!res.ok) {
-        setEditError(data.detail || 'Profil bilgileri güncellenemedi.');
+        setEditError(data.detail || String(t('common.error')));
         return;
       }
 
@@ -282,7 +281,7 @@ export default function ProfileScreen() {
       setAuthUser(updatedUser);
       setIsEditing(false);
     } catch {
-      setEditError('Sunucuya bağlanılamadı.');
+      setEditError(String(t('profile.connectionError')));
     } finally {
       setSavingProfile(false);
     }
@@ -291,7 +290,7 @@ export default function ProfileScreen() {
   const handlePickAvatar = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('İzin Gerekli', 'Profil fotoğrafı seçmek için galeri izni vermelisiniz.');
+      Alert.alert(String(t('profile.photoPermTitle')), String(t('profile.photoPermMsg')));
       return;
     }
 
@@ -326,7 +325,7 @@ export default function ProfileScreen() {
 
       const data = await res.json();
       if (!res.ok) {
-        Alert.alert(t('profile.errorTitle'), data.detail || t('profile.photoError', 'Fotoğraf yüklenemedi.'));
+        Alert.alert(String(t('common.error')), data.detail || String(t('common.error')));
         return;
       }
 
@@ -340,17 +339,17 @@ export default function ProfileScreen() {
       setUserState(updatedUser);
       setAuthUser(updatedUser);
     } catch {
-      Alert.alert(t('profile.errorTitle'), t('profile.photoError', 'Sunucuya bağlanılamadı.'));
+      Alert.alert(String(t('common.error')), String(t('profile.connectionError')));
     } finally {
       setUploadingPhoto(false);
     }
   };
 
   const handleSignOut = () => {
-    Alert.alert(t('profile.signOutTitle'), t('profile.signOutConfirm'), [
-      { text: t('profile.cancel'), style: 'cancel' },
+    Alert.alert(String(t('profile.signOutTitle')), String(t('profile.signOutConfirm')), [
+      { text: String(t('profile.cancel')), style: 'cancel' },
       {
-        text: t('profile.signOut'),
+        text: String(t('profile.signOut')),
         style: 'destructive',
         onPress: async () => {
           const token = getAuthToken();
@@ -362,7 +361,6 @@ export default function ProfileScreen() {
               });
             }
           } catch {
-            // Local sign out continues even if offline
           } finally {
             clearAuth();
             router.replace('/');
@@ -372,16 +370,14 @@ export default function ProfileScreen() {
     ]);
   };
 
-  const [deletingAccount, setDeletingAccount] = useState(false);
-
   const handleDeleteAccount = () => {
     Alert.alert(
-      'Delete Account',
-      'This will permanently delete your account, habits, streaks, and all stored data. This action cannot be undone.',
+      String(t('profile.deleteAccountTitle')),
+      String(t('profile.deleteAccountConfirm')),
       [
-        { text: t('profile.cancel') || 'Cancel', style: 'cancel' },
+        { text: String(t('profile.cancel')), style: 'cancel' },
         {
-          text: 'Delete Permanently',
+          text: String(t('profile.deletePermanently')),
           style: 'destructive',
           onPress: async () => {
             const token = getAuthToken();
@@ -394,14 +390,17 @@ export default function ProfileScreen() {
               });
               if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
-                Alert.alert('Error', err.detail || 'Could not delete account.');
+                Alert.alert(String(t('common.error')), err.detail || String(t('profile.deleteError')));
                 return;
               }
               clearAuth();
-              Alert.alert('Account Deleted', 'Your account and all data have been permanently removed.');
+              Alert.alert(
+                String(t('profile.accountDeletedTitle')),
+                String(t('profile.accountDeletedMsg'))
+              );
               router.replace('/');
             } catch {
-              Alert.alert('Connection Error', 'Could not reach server. Please try again.');
+              Alert.alert(String(t('common.error')), String(t('profile.connectionError')));
             } finally {
               setDeletingAccount(false);
             }
@@ -411,8 +410,8 @@ export default function ProfileScreen() {
     );
   };
 
-  const displayUsername = user?.username || 'kullanici';
-  const displayFullName = user?.full_name || t('auth.nameLabel');
+  const displayUsername = user?.username || 'user';
+  const displayFullName = user?.full_name || String(t('auth.nameLabel'));
   const displayEmail = user?.email || '-';
   const avatarUri = resolveAvatarUri(user?.avatar_url);
 
@@ -422,6 +421,418 @@ export default function ProfileScreen() {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
     >
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={[styles.headerLogo, { backgroundColor: colors.primary }]}>
+          <BrandLogo size={24} />
+        </View>
+        <View>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>{t('tabs.profile')}</Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textMuted }]}>
+            {t('profile.subtitle')}
+          </Text>
+        </View>
+      </View>
+
+      {/* Profile Card */}
+      <View
+        style={[
+          styles.card,
+          styles.profileCard,
+          { backgroundColor: colors.containerBg, borderColor: colors.border },
+        ]}
+      >
+        {!isEditing && (
+          <TouchableOpacity
+            style={[
+              styles.editIconBtn,
+              { backgroundColor: colors.bg, borderColor: colors.border },
+            ]}
+            onPress={startEditing}
+          >
+            <Ionicons name="create-outline" size={18} color={colors.primary} />
+          </TouchableOpacity>
+        )}
+
+        <TouchableOpacity style={styles.avatarWrapper} onPress={handlePickAvatar} disabled={uploadingPhoto}>
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+          ) : (
+            <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
+              <Text style={styles.avatarInitial}>
+                {(displayFullName[0] || displayUsername[0] || 'U').toUpperCase()}
+              </Text>
+            </View>
+          )}
+          {uploadingPhoto && (
+            <View style={styles.avatarLoadingOverlay}>
+              <ActivityIndicator color="#ffffff" />
+            </View>
+          )}
+          <View
+            style={[
+              styles.cameraBadge,
+              { backgroundColor: colors.primary, borderColor: colors.containerBg },
+            ]}
+          >
+            <Ionicons name="camera" size={14} color="#ffffff" />
+          </View>
+        </TouchableOpacity>
+
+        {!isEditing ? (
+          <>
+            <Text style={[styles.usernameText, { color: colors.text }]}>@{displayUsername}</Text>
+            <Text style={[styles.fullNameText, { color: colors.textMuted }]}>{displayFullName}</Text>
+            <Text style={[styles.rowCaption, { color: colors.textMuted, marginTop: 4 }]}>
+              {displayEmail}
+            </Text>
+          </>
+        ) : (
+          <View style={styles.editForm}>
+            <Text style={[styles.editLabel, { color: colors.textMuted }]}>Username</Text>
+            <View
+              style={[
+                styles.editInputWrap,
+                { backgroundColor: colors.bg, borderColor: colors.border },
+              ]}
+            >
+              <Ionicons name="at-outline" size={16} color={colors.textMuted} />
+              <TextInput
+                style={[styles.editInput, { color: colors.text }]}
+                value={editUsername}
+                onChangeText={setEditUsername}
+                autoCapitalize="none"
+              />
+            </View>
+
+            <Text style={[styles.editLabel, { color: colors.textMuted }]}>
+              {t('auth.nameLabel')}
+            </Text>
+            <View
+              style={[
+                styles.editInputWrap,
+                { backgroundColor: colors.bg, borderColor: colors.border },
+              ]}
+            >
+              <Ionicons name="person-outline" size={16} color={colors.textMuted} />
+              <TextInput
+                style={[styles.editInput, { color: colors.text }]}
+                value={editFullName}
+                onChangeText={setEditFullName}
+              />
+            </View>
+
+            {editError ? <Text style={styles.editErrorText}>{editError}</Text> : null}
+
+            <View style={styles.editActions}>
+              <TouchableOpacity
+                style={[styles.cancelEditBtn, { borderColor: colors.border }]}
+                onPress={() => setIsEditing(false)}
+              >
+                <Text style={[styles.cancelEditText, { color: colors.textMuted }]}>
+                  {t('profile.cancel')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.saveEditBtn, { backgroundColor: colors.primary }]}
+                onPress={handleSaveProfile}
+                disabled={savingProfile}
+              >
+                {savingProfile ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.saveEditText}>{t('common.ok')}</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
+
+      {/* Appearance & Language Settings Card */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.containerBg, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.settingRow}>
+          <View style={[styles.iconBox, { backgroundColor: 'rgba(99, 102, 241, 0.14)' }]}>
+            <Ionicons
+              name={isDark ? 'moon' : 'sunny'}
+              size={18}
+              color={colors.primary}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>
+              {isDark ? t('profile.darkMode') : t('profile.lightMode')}
+            </Text>
+            <Text style={[styles.rowCaption, { color: colors.textMuted }]}>
+              {t('profile.subtitle')}
+            </Text>
+          </View>
+          <Switch
+            value={isDark}
+            onValueChange={toggleTheme}
+            trackColor={{ false: '#cbd5e1', true: colors.primary }}
+            thumbColor="#ffffff"
+          />
+        </View>
+
+        <View
+          style={{
+            height: 1,
+            backgroundColor: colors.border,
+            marginVertical: 12,
+          }}
+        />
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <View style={[styles.iconBox, { backgroundColor: 'rgba(16, 185, 129, 0.14)' }]}>
+            <Ionicons name="language-outline" size={18} color="#10b981" />
+          </View>
+          <Text style={[styles.rowTitle, { color: colors.text }]}>{t('profile.language')}</Text>
+        </View>
+
+        <View style={styles.langGrid}>
+          {LANGUAGES.map((lang) => {
+            const active = i18n.language === lang.code;
+            return (
+              <TouchableOpacity
+                key={lang.code}
+                style={[
+                  styles.langPill,
+                  {
+                    backgroundColor: active ? colors.primary : colors.bg,
+                    borderColor: active ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={() => i18n.changeLanguage(lang.code)}
+              >
+                <Text style={{ fontSize: 15 }}>{lang.flag}</Text>
+                <Text
+                  style={[
+                    styles.langPillText,
+                    { color: active ? '#ffffff' : colors.text },
+                  ]}
+                >
+                  {lang.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Gamification & XP Card */}
+      {gamification && (
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.containerBg, borderColor: colors.border },
+          ]}
+        >
+          <View style={styles.gamHeaderRow}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={[styles.levelShield, { backgroundColor: colors.primary }]}>
+                <Text style={styles.levelShieldText}>{gamification.level || 1}</Text>
+              </View>
+              <View>
+                <Text style={[styles.rowTitle, { color: colors.text }]}>
+                  {t('gamification.level')} {gamification.level || 1}
+                </Text>
+                <Text style={[styles.rowCaption, { color: colors.textMuted }]}>
+                  {t('gamification.nextLevel')}: {gamification.xp_to_next || 100} {t('gamification.xp')}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.totalXpBadge}>
+              <Ionicons name="sparkles" size={13} color="#10b981" />
+              <Text style={styles.totalXpText}>
+                {gamification.total_xp || 0} {t('gamification.xp')}
+              </Text>
+            </View>
+          </View>
+
+          <View style={[styles.gamBarBg, { backgroundColor: colors.bg }]}>
+            <View
+              style={[
+                styles.gamBarFill,
+                {
+                  backgroundColor: colors.primary,
+                  width: `${Math.min(100, gamification.progress_percent || 0)}%`,
+                },
+              ]}
+            />
+          </View>
+
+          <View
+            style={[
+              styles.freezeBox,
+              { backgroundColor: colors.bg, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.freezeTopRow}>
+              <View style={styles.freezeIconWrap}>
+                <Ionicons name="snow" size={18} color="#06b6d4" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={[styles.freezeTitleText, { color: colors.text }]}>
+                    {t('gamification.freezeTitle')}
+                  </Text>
+                  <View style={styles.freezeCountPill}>
+                    <Text style={styles.freezeCountText}>x{gamification.streak_freezes || 0}</Text>
+                  </View>
+                </View>
+                <Text style={[styles.freezeDescText, { color: colors.textMuted }]}>
+                  {t('gamification.freezeDesc')}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.freezeBottomRow}>
+              <View style={styles.protectedPill}>
+                <Ionicons name="shield-checkmark" size={13} color="#10b981" />
+                <Text style={styles.protectedPillText}>
+                  {t('gamification.freezeProtected')}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.buyFreezeBtn, { backgroundColor: colors.primary }]}
+                onPress={handleBuyStreakFreeze}
+                disabled={buyingFreeze}
+              >
+                {buyingFreeze ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <>
+                    <Ionicons name="snow" size={13} color="#ffffff" />
+                    <Text style={[styles.buyFreezeBtnText, { color: '#ffffff' }]}>
+                      {gamification.freeze_cost || 100} XP
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* Tribe Card */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.containerBg, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.badgesSectionTitle, { color: colors.text }]}>
+          {t('profile.tribeTitle')}
+        </Text>
+        <Text style={[styles.rowCaption, { color: colors.textMuted, marginBottom: 12 }]}>
+          {t('profile.tribeSubtitle')}
+        </Text>
+
+        {inviteCode ? (
+          <View
+            style={[
+              styles.inviteBox,
+              { backgroundColor: colors.bg, borderColor: colors.border },
+            ]}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <Text style={[styles.rowCaption, { color: colors.textMuted }]}>
+                  {t('tribe.inviteCodeLabel')}
+                </Text>
+                <Text style={[styles.inviteCodeText, { color: colors.primary }]}>
+                  {inviteCode}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.shareInviteBtn, { backgroundColor: colors.primary }]}
+                onPress={handleShareInviteCode}
+              >
+                <Ionicons name="share-social-outline" size={15} color="#ffffff" />
+                <Text style={styles.shareInviteBtnText}>{t('tribe.shareBtn')}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.joinRow}>
+              <TextInput
+                style={[
+                  styles.joinInput,
+                  { color: colors.text, borderColor: colors.border, backgroundColor: colors.containerBg },
+                ]}
+                placeholder={String(t('tribe.joinPlaceholder'))}
+                placeholderTextColor={colors.textMuted}
+                value={joinCodeInput}
+                onChangeText={setJoinCodeInput}
+                autoCapitalize="characters"
+              />
+              <TouchableOpacity
+                style={[styles.joinBtn, { backgroundColor: colors.primary }]}
+                onPress={handleJoinTribe}
+                disabled={joiningTribe}
+              >
+                <Text style={styles.joinBtnText}>{t('tribe.joinBtn')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
+
+        {tribeMembers.length === 0 ? (
+          <View
+            style={[
+              styles.emptyTribeBox,
+              { backgroundColor: colors.bg, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="people-outline" size={18} color={colors.textMuted} />
+            <Text style={[styles.rowCaption, { color: colors.textMuted, flex: 1 }]}>
+              {t('profile.noMembers')}
+            </Text>
+          </View>
+        ) : (
+          tribeMembers.map((member, idx) => (
+            <View
+              key={member.email || idx}
+              style={[
+                styles.memberRow,
+                { backgroundColor: colors.bg, borderColor: colors.border },
+              ]}
+            >
+              <View style={[styles.memberAvatarFallback, { backgroundColor: colors.primary }]}>
+                <Text style={{ color: '#ffffff', fontWeight: '800' }}>
+                  {(member.full_name?.[0] || member.username?.[0] || 'T').toUpperCase()}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowTitle, { color: colors.text }]}>
+                  {member.full_name || member.username || t('profile.roleReviewer')}
+                </Text>
+                <Text style={[styles.rowCaption, { color: colors.textMuted }]}>
+                  {t('profile.roleReviewer')}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[
+                  styles.cheerBtn,
+                  { backgroundColor: 'rgba(249, 115, 22, 0.15)' },
+                ]}
+                onPress={() => handleCheerMember(member.email)}
+                disabled={cheeringEmail === member.email}
+              >
+                <Ionicons name="flame" size={14} color="#f97316" />
+                <Text style={[styles.cheerBtnText, { color: '#f97316' }]}>
+                  {t('tribe.cheerBtn')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ))
+        )}
+      </View>
+
       {/* Privacy Policy Link */}
       <TouchableOpacity
         style={[
@@ -434,9 +845,11 @@ export default function ProfileScreen() {
           <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.rowTitle, { color: colors.text }]}>Privacy Policy</Text>
+          <Text style={[styles.rowTitle, { color: colors.text }]}>
+            {t('profile.privacyTitle')}
+          </Text>
           <Text style={[styles.rowCaption, { color: colors.textMuted }]}>
-            Read full data protection & third-party LLM disclosure
+            {t('profile.privacyDesc')}
           </Text>
         </View>
         <Ionicons name="open-outline" size={18} color={colors.textMuted} />
@@ -459,7 +872,7 @@ export default function ProfileScreen() {
         ) : (
           <>
             <Ionicons name="trash-outline" size={18} color="#ffffff" />
-            <Text style={styles.deleteAccountText}>Delete Account</Text>
+            <Text style={styles.deleteAccountText}>{t('profile.deleteAccount')}</Text>
           </>
         )}
       </TouchableOpacity>

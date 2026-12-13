@@ -133,13 +133,13 @@ export default function ChatScreen() {
   const handleSend = async (overrideText?: string, bypassConsent = false) => {
     const trimmed = (overrideText ?? message).trim();
     if (!trimmed) {
-      setErrorMsg('Please enter a question for the AI Coach.');
+      setErrorMsg(String(t('aiConsent.emptyPrompt')));
       return;
     }
 
     const token = getAuthToken();
     if (!token) {
-      setErrorMsg('401: Please sign in first to use the AI Coach.');
+      setErrorMsg(String(t('aiConsent.authRequired')));
       return;
     }
 
@@ -617,7 +617,7 @@ export default function ChatScreen() {
             <View style={styles.consentHeader}>
               <Ionicons name="shield-checkmark" size={22} color={colors.primary} />
               <Text style={[styles.consentTitle, { color: colors.text }]}>
-                AI Coach Data Sharing Permission
+                {t('aiConsent.title')}
               </Text>
             </View>
             <Text style={[styles.consentBody, { color: colors.textMuted }]}>
@@ -650,7 +650,7 @@ export default function ChatScreen() {
                   }
                 }}
               >
-                <Text style={styles.consentAcceptText}>Allow & Send</Text>
+                <Text style={styles.consentAcceptText}>{t('aiConsent.allow')}</Text>
               </TouchableOpacity>
             </View>
           </View>

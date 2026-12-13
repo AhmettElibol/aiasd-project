@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { getAuthToken } from '@/constants/auth';
 import { useTheme } from '../context/ThemeContext';
 
-const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aiasd-project-hlx6.onrender.com';
 
 interface ExploreHabit {
   id: string;
