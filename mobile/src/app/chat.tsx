@@ -14,10 +14,11 @@ import {
   Keyboard,
   Platform,
   Alert,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { getAuthToken } from '@/constants/auth';
+import { getAuthToken, isAiConsentAccepted, setAiConsentAccepted } from '@/constants/auth';
 import { useTheme } from '../context/ThemeContext';
 
 const SERVER_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aiasd-project-hlx6.onrender.com';
@@ -88,6 +89,9 @@ export default function ChatScreen() {
   const [loading, setLoading] = useState(false);
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [androidKeyboardOffset, setAndroidKeyboardOffset] = useState(0);
+  const [aiConsentGranted, setAiConsentGranted] = useState(isAiConsentAccepted());
+  const [showConsentModal, setShowConsentModal] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
   useEffect(() => {
     persistedHistory = history;
@@ -126,7 +130,7 @@ export default function ChatScreen() {
     ).padStart(2, '0')}`;
   };
 
-  const handleSend = async (overrideText?: string) => {
+  const handleSend = async (overrideText?: string, bypassConsent = false) => {
     const trimmed = (overrideText ?? message).trim();
     if (!trimmed) {
       setErrorMsg('Please enter a question for the AI Coach.');
@@ -136,6 +140,12 @@ export default function ChatScreen() {
     const token = getAuthToken();
     if (!token) {
       setErrorMsg('401: Please sign in first to use the AI Coach.');
+      return;
+    }
+
+    if (!aiConsentGranted && !bypassConsent) {
+      setPendingPrompt(trimmed);
+      setShowConsentModal(true);
       return;
     }
 
@@ -589,6 +599,65 @@ export default function ChatScreen() {
           </Text>
         ) : null}
       </View>
+
+      {/* LLM DATA SHARING PERMISSION MODAL */}
+      <Modal
+        visible={showConsentModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowConsentModal(false)}
+      >
+        <View style={styles.consentBackdrop}>
+          <View
+            style={[
+              styles.consentCard,
+              { backgroundColor: colors.containerBg, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.consentHeader}>
+              <Ionicons name="shield-checkmark" size={22} color={colors.primary} />
+              <Text style={[styles.consentTitle, { color: colors.text }]}>
+                AI Coach Data Sharing Permission
+              </Text>
+            </View>
+            <Text style={[styles.consentBody, { color: colors.textMuted }]}>
+              To answer your question, HabitTribe sends your chat message along with your habit titles, streak counts, and completion counts over HTTPS to Google (Google Gemini API) through our server.
+              {'
+
+'}
+              Your e-mail address is never sent to the LLM API. Do you give permission to share this habit summary with Google Gemini API?
+            </Text>
+            <View style={styles.consentActions}>
+              <TouchableOpacity
+                style={[styles.consentDeclineBtn, { borderColor: colors.border }]}
+                onPress={() => {
+                  setShowConsentModal(false);
+                  setPendingPrompt(null);
+                }}
+              >
+                <Text style={[styles.consentDeclineText, { color: colors.textMuted }]}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.consentAcceptBtn, { backgroundColor: colors.primary }]}
+                onPress={() => {
+                  setAiConsentAccepted(true);
+                  setAiConsentGranted(true);
+                  setShowConsentModal(false);
+                  const toSend = pendingPrompt;
+                  setPendingPrompt(null);
+                  if (toSend) {
+                    handleSend(toSend, true);
+                  }
+                }}
+              >
+                <Text style={styles.consentAcceptText}>Allow & Send</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -853,6 +922,61 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 6,
     marginRight: 4,
+  },
+  consentBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  consentCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 20,
+  },
+  consentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  consentTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    flex: 1,
+  },
+  consentBody: {
+    fontSize: 13,
+    lineHeight: 20,
+    marginBottom: 18,
+  },
+  consentActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  consentDeclineBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  consentDeclineText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  consentAcceptBtn: {
+    flex: 1.4,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  consentAcceptText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });
 

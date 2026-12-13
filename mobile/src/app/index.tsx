@@ -1,7 +1,8 @@
-﻿// serves: REQ-001
+// serves: REQ-001
 // POST /auth/code
+// POST /auth/demo
 import { BrandLogo } from '../components/BrandLogo';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -13,15 +14,23 @@ import {
   KeyboardAvoidingView,
   Platform,
   Modal,
+  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
 import { LANGUAGES } from '../i18n';
-import { API_URL } from '@/constants/auth';
-
-let hasAcceptedPrivacyInSession = false;
+import {
+  API_URL,
+  PRIVACY_POLICY_URL,
+  getAuthToken,
+  hydrateAuthStorage,
+  isPrivacyAccepted,
+  setAuthToken,
+  setAuthUser,
+  setPrivacyAccepted,
+} from '@/constants/auth';
 
 export default function CourseLoginScreen() {
   const router = useRouter();
@@ -30,16 +39,43 @@ export default function CourseLoginScreen() {
 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState('');
-  const [privacyAccepted, setPrivacyAccepted] = useState(hasAcceptedPrivacyInSession);
-  const [showPrivacyPrompt, setShowPrivacyPrompt] = useState(!hasAcceptedPrivacyInSession);
+  const [privacyAccepted, setPrivacyAcceptedState] = useState(isPrivacyAccepted());
+  const [showPrivacyPrompt, setShowPrivacyPrompt] = useState(false);
   const [showPolicyFull, setShowPolicyFull] = useState(false);
 
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      await hydrateAuthStorage();
+      if (!mounted) return;
+      if (getAuthToken()) {
+        router.replace('/home');
+        return;
+      }
+      const alreadyAccepted = isPrivacyAccepted();
+      setPrivacyAcceptedState(alreadyAccepted);
+      if (!alreadyAccepted) {
+        setShowPrivacyPrompt(true);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [router]);
+
   const acceptPrivacy = () => {
-    hasAcceptedPrivacyInSession = true;
     setPrivacyAccepted(true);
+    setPrivacyAcceptedState(true);
     setShowPrivacyPrompt(false);
     setShowPolicyFull(false);
+  };
+
+  const openFullPrivacyPage = () => {
+    Linking.openURL(PRIVACY_POLICY_URL).catch(() => {
+      setShowPolicyFull(true);
+    });
   };
 
   const handleSendCode = async () => {
@@ -63,7 +99,7 @@ export default function CourseLoginScreen() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.detail || 'This e-mail is not registered or code could not be sent.');
+        setError(data.detail || 'Code could not be sent. Please check your e-mail address.');
         return;
       }
       router.push({ pathname: '/code', params: { email: cleanEmail } });
@@ -71,6 +107,41 @@ export default function CourseLoginScreen() {
       setError('Cannot reach server. Check your internet connection and try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setError('');
+    if (!privacyAccepted) {
+      acceptPrivacy();
+    }
+    setDemoLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/auth/demo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json().catch(() => ({}));
+      const token = data.access_token || data.token;
+      if (!res.ok || !token) {
+        setError(data.detail || 'Demo login could not be completed.');
+        return;
+      }
+      setAuthToken(token);
+      if (data.user) {
+        setAuthUser({
+          id: data.user.id,
+          username: data.user.username || 'demo',
+          full_name: data.user.full_name || data.user.name || 'Demo Student',
+          email: data.user.email || data.email || 'habittribe.destek@gmail.com',
+          avatar_url: data.user.avatar_url || null,
+        });
+      }
+      router.replace('/home');
+    } catch {
+      setError('Cannot reach server. Check your internet connection and try again.');
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -142,7 +213,7 @@ export default function CourseLoginScreen() {
             {t('auth.signInTitle') || 'Sign in with E-mail'}
           </Text>
           <Text style={[styles.subheading, { color: colors.textMuted }]}>
-            {t('auth.emailHint') || 'Enter your registered e-mail address to receive a 4-digit verification code.'}
+            {t('auth.emailHint') || 'Enter your e-mail address to receive a 4-digit verification code.'}
           </Text>
 
           <Text style={[styles.label, { color: colors.text }]}>
@@ -184,8 +255,8 @@ export default function CourseLoginScreen() {
             style={styles.privacyCheckRow}
             onPress={() => {
               const next = !privacyAccepted;
-              hasAcceptedPrivacyInSession = next;
               setPrivacyAccepted(next);
+              setPrivacyAcceptedState(next);
             }}
             activeOpacity={0.75}
           >
@@ -209,7 +280,7 @@ export default function CourseLoginScreen() {
           <TouchableOpacity
             style={[styles.submitBtn, { backgroundColor: colors.primary }]}
             onPress={handleSendCode}
-            disabled={loading}
+            disabled={loading || demoLoading}
             activeOpacity={0.85}
           >
             {loading ? (
@@ -218,6 +289,27 @@ export default function CourseLoginScreen() {
               <Text style={styles.submitBtnText}>
                 {t('auth.continueBtn') || 'Continue'}
               </Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.demoBtn,
+              { backgroundColor: colors.cardInnerBg, borderColor: colors.primary },
+            ]}
+            onPress={handleDemoLogin}
+            disabled={loading || demoLoading}
+            activeOpacity={0.85}
+          >
+            {demoLoading ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <>
+                <Ionicons name="flash-outline" size={18} color={colors.primary} />
+                <Text style={[styles.demoBtnText, { color: colors.primary }]}>
+                  Demo
+                </Text>
+              </>
             )}
           </TouchableOpacity>
         </View>
@@ -245,23 +337,56 @@ export default function CourseLoginScreen() {
             <View style={styles.modalHeader}>
               <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
               <Text style={[styles.modalTitle, { color: colors.text }]}>
-                Privacy Policy & Data Protection
+                Privacy Policy — HabitTribe
               </Text>
             </View>
 
             <ScrollView style={styles.modalBody} showsVerticalScrollIndicator>
               <Text style={[styles.modalText, { color: colors.textMuted }]}>
-                Welcome to HabitTribe. Before you sign in or use our services, please review how we handle your personal data:
-                {'\n\n'}
-                1. Data Collected: We collect only your e-mail address for authentication and your habit tracking records, streaks, and optional profile details to sync your progress across devices.
-                {'\n\n'}
-                2. AI Coach Disclosure: HabitTribe includes an AI Habit Coach powered by third-party large language models. Your habit summaries are processed solely to generate personalized guidance, and all AI outputs are clearly labeled as AI-generated content.
-                {'\n\n'}
-                3. Data Security & Deletion: Your data is transmitted securely over HTTPS. You can permanently delete your account and all associated data at any time from the Profile screen.
-                {'\n\n'}
-                4. Contact: For privacy inquiries, contact habittribe.destek@gmail.com.
+                Effective Date: November 19, 2026{'
+'}
+                Developer: Ahmet Elibol (Atlas University){'
+'}
+                App Package: com.example.habittribe{'
+'}
+                Contact: 220504015@stu.atlas.edu.tr
+                {'
+
+'}
+                1. Overview{'
+'}
+                HabitTribe is a study habit and streak tracking mobile and web application. This Privacy Policy explains what information the app collects, how it is used, and how third-party services process it.
+                {'
+
+'}
+                2. Information We Collect{'
+'}
+                • Account Information: Your e-mail address used to send a one-time 4-digit verification code for passwordless login.{'
+'}
+                • Habit and Streak Records: Habit titles, daily check-in history, streak counts, and reminder schedules that you create in the app.{'
+'}
+                • AI Coach Messages: Questions you submit to the HabitTribe AI Coach feature.
+                {'
+
+'}
+                3. Third-Party LLM Processing (Google Gemini API){'
+'}
+                When you use the HabitTribe AI Coach, your chat question along with a summary of your recorded habit titles and streak counts are sent over HTTPS to Google Gemini API (gemini-2.5-flash) to generate personalized study advice. Your messages are never sold or used for advertising.
+                {'
+
+'}
+                4. Data Storage, Privacy & Account Deletion{'
+'}
+                Other Tribe members never see your real name or e-mail address; only anonymized member identifiers and progress counts are shown. You can permanently delete your account and all stored data at any time from Profile → Delete Account.
               </Text>
             </ScrollView>
+
+            <TouchableOpacity style={styles.webPolicyLinkRow} onPress={openFullPrivacyPage}>
+              <Ionicons name="open-outline" size={16} color={colors.primary} />
+              <Text style={[styles.webPolicyLinkText, { color: colors.primary }]}>
+                Open Full Privacy Policy in Browser
+              </Text>
+            </TouchableOpacity>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -400,6 +525,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
+  demoBtn: {
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 10,
+  },
+  demoBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -410,7 +549,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     padding: 20,
-    maxHeight: '80%',
+    maxHeight: '84%',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -424,12 +563,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modalBody: {
-    maxHeight: 280,
-    marginBottom: 16,
+    maxHeight: 300,
+    marginBottom: 12,
   },
   modalText: {
     fontSize: 13,
     lineHeight: 20,
+  },
+  webPolicyLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  webPolicyLinkText: {
+    fontSize: 13,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   modalActions: {
     flexDirection: 'row',

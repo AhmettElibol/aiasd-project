@@ -14,6 +14,7 @@ import urllib.request
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -526,6 +527,200 @@ def _resolve_token(token: str) -> str | None:
     return None
 
 
+def _load_persisted_sessions() -> None:
+    try:
+        with get_db() as conn:
+            rows = conn.execute("SELECT token, user_email FROM sessions").fetchall()
+        for r in rows:
+            _tokens[r["token"]] = r["user_email"]
+    except Exception:
+        pass
+
+
+def _ensure_user_record(conn: Any, email: str) -> None:
+    clean_email = email.strip().lower()
+    row = conn.execute("SELECT id FROM users WHERE email = ?", (clean_email,)).fetchone()
+    if row:
+        return
+    base = clean_email.split("@")[0] if "@" in clean_email else clean_email
+    display = "Demo Student" if clean_email == "habittribe.destek@gmail.com" else base.capitalize()
+    code = f"HT-{hashlib.sha256(clean_email.encode('utf-8')).hexdigest()[:6].upper()}"
+    conn.execute(
+        """
+        INSERT INTO users (name, username, full_name, email, created_at, xp, spent_xp, streak_freezes, tribe_code)
+        VALUES (?, ?, ?, ?, ?, 0, 0, 1, ?)
+        """,
+        (display, base, display, clean_email, datetime.utcnow().isoformat(), code),
+    )
+
+
+def _get_demo_email() -> str:
+    env_review = (os.getenv("AIASD_REVIEW_EMAIL") or "").strip().lower()
+    return env_review or "habittribe.destek@gmail.com"
+
+
+def _seed_clean_demo_account(conn: Any, demo_email: str) -> None:
+    _ensure_user_record(conn, demo_email)
+    existing = conn.execute(
+        "SELECT id, title FROM habits WHERE user_email = ?",
+        (demo_email,),
+    ).fetchall()
+    # Clean up if empty or bloated with duplicate test records (e.g. 137 repeated habits)
+    if 1 <= len(existing) <= 8:
+        return
+    conn.execute("DELETE FROM habit_logs WHERE user_email = ?", (demo_email,))
+    conn.execute("DELETE FROM reminders WHERE user_email = ?", (demo_email,))
+    conn.execute("DELETE FROM habits WHERE user_email = ?", (demo_email,))
+
+    today_dt = date.today()
+    yesterday_str = (today_dt - timedelta(days=1)).isoformat()
+    two_days_ago_str = (today_dt - timedelta(days=2)).isoformat()
+    three_days_ago_str = (today_dt - timedelta(days=3)).isoformat()
+
+    sample_habits = [
+        (
+            "30 Min Algorithm & Data Structures",
+            "Solve 2 coding problems and review time complexity",
+            "Study",
+            "Daily",
+            30,
+            "exp-3",
+            3,
+            3,
+            yesterday_str,
+            [three_days_ago_str, two_days_ago_str, yesterday_str],
+        ),
+        (
+            "Read 20 Pages",
+            "Read technical or non-fiction book before sleep",
+            "Reading",
+            "Daily",
+            25,
+            "exp-2",
+            2,
+            2,
+            yesterday_str,
+            [two_days_ago_str, yesterday_str],
+        ),
+        (
+            "30 Min Morning Walk",
+            "Fresh air walk without phone distractions",
+            "Fitness",
+            "Daily",
+            30,
+            "exp-1",
+            1,
+            1,
+            yesterday_str,
+            [yesterday_str],
+        ),
+        (
+            "Drink 2L Water",
+            "Stay hydrated throughout study sessions",
+            "Wellness",
+            "Daily",
+            10,
+            "exp-4",
+            0,
+            0,
+            None,
+            [],
+        ),
+        (
+            "10 Min Daily Planning",
+            "Set top 3 study priorities for tomorrow",
+            "Personal Growth",
+            "Daily",
+            10,
+            "exp-5",
+            0,
+            0,
+            None,
+            [],
+        ),
+    ]
+
+    total_logs = 0
+    for title, desc, cat, freq, dur, exp_id, streak, completed, last_ci, log_dates in sample_habits:
+        cur = conn.execute(
+            """
+            INSERT INTO habits (
+                user_email, title, description, category, frequency, duration, explore_id, streak, total_completed, last_checkin_date
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (demo_email, title, desc, cat, freq, dur, exp_id, streak, completed, last_ci),
+        )
+        hid = cur.lastrowid
+        for d_str in log_dates:
+            conn.execute(
+                "INSERT OR IGNORE INTO habit_logs (user_email, habit_id, checkin_date) VALUES (?, ?, ?)",
+                (demo_email, hid, d_str),
+            )
+            total_logs += 1
+
+    conn.execute(
+        "UPDATE users SET xp = ?, spent_xp = 0, streak_freezes = 1 WHERE email = ?",
+        (total_logs * 30, demo_email),
+    )
+
+
+def _compute_habit_streak(conn: Any, user_email: str, habit_id: int, last_checkin_date: str | None) -> int:
+    rows = conn.execute(
+        "SELECT DISTINCT checkin_date FROM habit_logs WHERE user_email = ? AND habit_id = ? ORDER BY checkin_date DESC",
+        (user_email, habit_id),
+    ).fetchall()
+    logged_dates = {r["checkin_date"] for r in rows if r["checkin_date"]}
+    if last_checkin_date:
+        logged_dates.add(last_checkin_date)
+    if not logged_dates:
+        return 0
+
+    today_dt = date.today()
+    yesterday_dt = today_dt - timedelta(days=1)
+    if today_dt.isoformat() in logged_dates:
+        cursor = today_dt
+    elif yesterday_dt.isoformat() in logged_dates:
+        cursor = yesterday_dt
+    else:
+        return 0
+
+    streak = 0
+    while cursor.isoformat() in logged_dates:
+        streak += 1
+        cursor -= timedelta(days=1)
+    return streak
+
+
+_orig_course_login_fn = _course_login.log_in
+
+
+def _persistent_course_log_in(body: dict[str, Any]) -> dict:
+    res = _orig_course_login_fn(body)
+    token_field = _course_login._field("token_field", "token")
+    email_field = _course_login._field("email_field", "email")
+    token = res.get(token_field)
+    raw_email = str(body.get(email_field, "")).strip().lower()
+    if token and raw_email:
+        _save_session(token, raw_email)
+        with get_db() as conn:
+            if raw_email == _get_demo_email():
+                _seed_clean_demo_account(conn, raw_email)
+            else:
+                _ensure_user_record(conn, raw_email)
+    return res
+
+
+for route in course_login_router.routes:
+    if getattr(route, "endpoint", None) is _orig_course_login_fn:
+        route.endpoint = _persistent_course_log_in
+        if hasattr(route, "dependant") and route.dependant is not None:
+            route.dependant.call = _persistent_course_log_in
+
+_load_persisted_sessions()
+with get_db() as _boot_conn:
+    _seed_clean_demo_account(_boot_conn, _get_demo_email())
+
+
 def optional_user(authorization: str | None = Header(default=None)) -> str:
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization.split(" ", 1)[1].strip()
@@ -636,6 +831,94 @@ def logout_user(authorization: str | None = Header(default=None)):
         with get_db() as conn:
             conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
     return {"status": "logged_out"}
+
+
+@app.post("/auth/demo")
+def login_demo_account():
+    demo_email = _get_demo_email()
+    with get_db() as conn:
+        _seed_clean_demo_account(conn, demo_email)
+        row = conn.execute(
+            "SELECT id, name, username, full_name, email, avatar_url FROM users WHERE email = ?",
+            (demo_email,),
+        ).fetchone()
+    token = secrets.token_urlsafe(24)
+    _save_session(token, demo_email)
+    user_payload = _format_user_row(row) if row else {
+        "id": 1,
+        "username": "demo",
+        "full_name": "Demo Student",
+        "name": "Demo Student",
+        "email": demo_email,
+        "avatar_url": None,
+    }
+    return {
+        "token": token,
+        "access_token": token,
+        "token_type": "bearer",
+        "email": demo_email,
+        "user": user_payload,
+    }
+
+
+@app.delete("/auth/account")
+@app.post("/auth/delete-account")
+def delete_my_account(
+    user: str = Depends(require_user),
+    authorization: str | None = Header(default=None),
+):
+    with get_db() as conn:
+        conn.execute("DELETE FROM habit_logs WHERE user_email = ?", (user,))
+        conn.execute("DELETE FROM reminders WHERE user_email = ?", (user,))
+        conn.execute("DELETE FROM habits WHERE user_email = ?", (user,))
+        conn.execute(
+            "DELETE FROM tribe_memberships WHERE user_email = ? OR peer_email = ?",
+            (user, user),
+        )
+        conn.execute(
+            "DELETE FROM tribe_cheers WHERE sender_email = ? OR receiver_email = ?",
+            (user, user),
+        )
+        conn.execute("DELETE FROM chat_usage WHERE user_email = ?", (user,))
+        conn.execute("DELETE FROM sessions WHERE user_email = ?", (user,))
+        conn.execute("DELETE FROM users WHERE email = ?", (user,))
+
+    stale_tokens = [tok for tok, em in _tokens.items() if em == user]
+    for tok in stale_tokens:
+        _tokens.pop(tok, None)
+    if authorization and authorization.lower().startswith("bearer "):
+        _tokens.pop(authorization.split(" ", 1)[1].strip(), None)
+
+    return {"status": "deleted", "email": user}
+
+
+@app.get("/privacy")
+def get_privacy_policy():
+    privacy_file = BASE_DIR.parent / "PRIVACY.md"
+    content = (
+        privacy_file.read_text(encoding="utf-8")
+        if privacy_file.exists()
+        else "Privacy Policy: HabitTribe stores only your e-mail and habit records. Delete your account anytime from Profile -> Delete Account."
+    )
+    html_lines = []
+    for line in content.splitlines():
+        s = line.strip()
+        if s.startswith("# "):
+            html_lines.append(f"<h1>{s[2:]}</h1>")
+        elif s.startswith("## "):
+            html_lines.append(f"<h2>{s[3:]}</h2>")
+        elif s.startswith("- "):
+            html_lines.append(f"<li>{s[2:]}</li>")
+        elif s:
+            html_lines.append(f"<p>{s}</p>")
+    html_doc = (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>HabitTribe Privacy Policy</title>"
+        "<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:760px;margin:32px auto;padding:0 20px;line-height:1.6;color:#1e293b}h1,h2{color:#0f172a}li{margin-bottom:6px}</style>"
+        f"</head><body>{''.join(html_lines)}</body></html>"
+    )
+    return HTMLResponse(content=html_doc)
 
 
 @app.post("/auth/avatar")
@@ -783,24 +1066,28 @@ def list_habits(user: str = Depends(optional_user)):
         ).fetchall()
 
     habits = []
-    for r in rows:
-        is_done_today = r["last_checkin_date"] == today
-        habits.append(
-            {
-                "id": r["id"],
-                "title": r["title"],
-                "name": r["title"],
-                "description": r["description"],
-                "category": r["category"] or "General",
-                "frequency": r["frequency"] or "Daily",
-                "duration": r["duration"] or 15,
-                "streak": r["streak"],
-                "total_completed": r["total_completed"],
-                "remind_time": r["remind_time"] or "",
-                "completed": is_done_today,
-                "completed_today": is_done_today,
-            }
-        )
+    with get_db() as conn:
+        for r in rows:
+            is_done_today = r["last_checkin_date"] == today
+            computed_streak = _compute_habit_streak(conn, user, r["id"], r["last_checkin_date"])
+            if computed_streak != int(r["streak"] or 0):
+                conn.execute("UPDATE habits SET streak = ? WHERE id = ?", (computed_streak, r["id"]))
+            habits.append(
+                {
+                    "id": r["id"],
+                    "title": r["title"],
+                    "name": r["title"],
+                    "description": r["description"],
+                    "category": r["category"] or "General",
+                    "frequency": r["frequency"] or "Daily",
+                    "duration": r["duration"] or 15,
+                    "streak": computed_streak,
+                    "total_completed": r["total_completed"],
+                    "remind_time": r["remind_time"] or "",
+                    "completed": is_done_today,
+                    "completed_today": is_done_today,
+                }
+            )
     return {"habits": habits}
 
 
@@ -1014,7 +1301,7 @@ def _build_gamification_summary(conn: Any, user_email: str) -> dict:
     log_count = int(log_row["cnt"] or 0) if log_row else 0
     effective_completions = max(total_completed, log_count)
 
-    baseline_xp = effective_completions * 25 + max_streak * 5
+    baseline_xp = effective_completions * 30
     earned_xp = max(stored_xp, baseline_xp)
     if user_row and earned_xp > stored_xp:
         conn.execute("UPDATE users SET xp = ? WHERE email = ?", (earned_xp, user_email))
@@ -1278,10 +1565,18 @@ def check_in(habit_id: int, user: str = Depends(optional_user)):
             raise HTTPException(status_code=404, detail="habit not found")
 
         if row["last_checkin_date"] == today:
-            return {"status": "completed", "streak": row["streak"]}
+            cur_streak = _compute_habit_streak(conn, user, habit_id, today)
+            return {"status": "completed", "streak": cur_streak, "xp_gained": 0}
 
-        new_streak = row["streak"] + 1
-        new_total = row["total_completed"] + 1
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO habit_logs (user_email, habit_id, checkin_date)
+            VALUES (?, ?, ?)
+            """,
+            (user, habit_id, today),
+        )
+        new_streak = _compute_habit_streak(conn, user, habit_id, today)
+        new_total = int(row["total_completed"] or 0) + 1
 
         conn.execute(
             """
@@ -1291,14 +1586,7 @@ def check_in(habit_id: int, user: str = Depends(optional_user)):
             """,
             (new_streak, new_total, today, habit_id),
         )
-        conn.execute(
-            """
-            INSERT OR IGNORE INTO habit_logs (user_email, habit_id, checkin_date)
-            VALUES (?, ?, ?)
-            """,
-            (user, habit_id, today),
-        )
-        xp_gained = 25 + min(new_streak * 5, 50)
+        xp_gained = 30
         conn.execute(
             "UPDATE users SET xp = COALESCE(xp, 0) + ? WHERE email = ?",
             (xp_gained, user),
@@ -1477,28 +1765,25 @@ def get_tribe(user: str = Depends(optional_user)):
         ).fetchall()
 
     members = []
-    for r in rows:
-        email_str = r["user_email"]
-        fallback_username = email_str.split("@")[0] if "@" in email_str else email_str
-        username = (r["username"] or "").strip() or fallback_username
-        full_name = (r["full_name"] or "").strip() or (r["user_name"] or "").strip() or username
+    for idx, r in enumerate(rows, start=1):
+        anon_tag = f"Tribe Member #{idx}"
         total = int(r["total"] or 0)
         done = int(r["done_today"] or 0)
         members.append(
             {
                 "id": r["user_id"],
-                "username": username,
-                "full_name": full_name,
-                "name": username,
-                "email": email_str,
-                "avatar_url": r["avatar_url"],
+                "username": anon_tag,
+                "full_name": anon_tag,
+                "name": anon_tag,
+                "email": f"member-{r['user_id']}@anonymous.tribe",
+                "avatar_url": None,
                 "completed": done,
                 "total": total,
                 "status": f"{done}/{total}",
                 "is_active": total > 0 and done == total,
                 "is_friend": bool(r["is_friend"]),
                 "cheered_today": bool(r["cheered_today"]),
-                "role": "Peer Reviewer",
+                "role": "Member",
                 "approved": True,
             }
         )
@@ -1534,7 +1819,12 @@ def get_stats(user: str = Depends(optional_user)):
     total_habits = len(habits)
     completed_today = sum(1 for h in habits if h["last_checkin_date"] == today_iso)
     total_completed_all = sum(int(h["total_completed"] or 0) for h in habits)
-    max_streak = max((int(h["streak"] or 0) for h in habits), default=0)
+    with get_db() as conn:
+        computed_streaks = [
+            _compute_habit_streak(conn, user, h["id"], h["last_checkin_date"])
+            for h in habits
+        ]
+    max_streak = max(computed_streaks, default=0)
     success_rate = round((completed_today / total_habits) * 100) if total_habits > 0 else 0
 
     log_map = {row["checkin_date"]: int(row["cnt"]) for row in logs}

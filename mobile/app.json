@@ -1,8 +1,8 @@
-﻿{
+{
   "expo": {
     "name": "HabitTribe",
     "slug": "habittribe",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "habittribe",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.example.habittribe",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#100723",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -63,4 +63,3 @@
     }
   }
 }
-

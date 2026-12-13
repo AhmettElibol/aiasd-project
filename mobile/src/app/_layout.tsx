@@ -65,7 +65,7 @@ import { useTranslation } from 'react-i18next';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { FocusProvider } from '../context/FocusContext';
 import { FocusTimerModal } from '../components/FocusTimerModal';
-import { getAuthToken } from '@/constants/auth';
+import { API_URL, clearAuth, getAuthToken, hydrateAuthStorage, setAuthUser } from '@/constants/auth';
 import '../i18n';
 
 const APP_ROUTES = ['home', 'habits', 'add_habit', 'explore', 'stats', 'chat', 'profile'];
@@ -147,8 +147,42 @@ function AppNavigator() {
   const insets = useSafeAreaInsets();
 
   const [splashVisible, setSplashVisible] = useState(true);
+  const [storageReady, setStorageReady] = useState(false);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const scaleAnim = useRef(new Animated.Value(0.88)).current;
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      await hydrateAuthStorage();
+      const savedToken = getAuthToken();
+      if (savedToken) {
+        try {
+          const res = await fetch(`${API_URL}/auth/me`, {
+            headers: { Authorization: `Bearer ${savedToken}` },
+          });
+          if (res.ok) {
+            const meData = await res.json();
+            setAuthUser({
+              id: meData.id,
+              username: meData.username || meData.email?.split('@')[0] || 'user',
+              full_name: meData.full_name || meData.name || '',
+              email: meData.email || '',
+              avatar_url: meData.avatar_url || null,
+            });
+          } else if (res.status === 401) {
+            clearAuth();
+          }
+        } catch {
+          // Keep local session if offline
+        }
+      }
+      if (active) setStorageReady(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     Animated.spring(scaleAnim, {
@@ -166,14 +200,14 @@ function AppNavigator() {
       }).start(() => {
         setSplashVisible(false);
       });
-    }, 1600);
+    }, 1400);
 
-    const hardFallback = setTimeout(() => setSplashVisible(false), 2100);
+    const hardFallback = setTimeout(() => setSplashVisible(false), 2000);
     return () => { clearTimeout(timer); clearTimeout(hardFallback); };
   }, [fadeAnim, scaleAnim]);
 
   useEffect(() => {
-    if (splashVisible) return;
+    if (splashVisible || !storageReady) return;
     const token = getAuthToken();
     const activeSegment = (segments[0] as string) || '';
     const isAppScreen =
@@ -182,8 +216,10 @@ function AppNavigator() {
 
     if (!token && isAppScreen) {
       router.replace('/');
+    } else if (token && (pathname === '/' || activeSegment === '')) {
+      router.replace('/home');
     }
-  }, [splashVisible, segments, pathname, router]);
+  }, [splashVisible, storageReady, segments, pathname, router]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
