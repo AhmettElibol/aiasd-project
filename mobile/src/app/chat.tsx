@@ -1,4 +1,4 @@
-﻿// serves: REQ-009
+// serves: REQ-009
 // POST /chat
 // POST /chat/report
 import React, { useState, useRef, useEffect, ComponentRef } from 'react';
@@ -622,9 +622,7 @@ export default function ChatScreen() {
             </View>
             <Text style={[styles.consentBody, { color: colors.textMuted }]}>
               To answer your question, HabitTribe sends your chat message along with your habit titles, streak counts, and completion counts over HTTPS to Google (Google Gemini API) through our server.
-              {'
-
-'}
+              {'\n\n'}
               Your e-mail address is never sent to the LLM API. Do you give permission to share this habit summary with Google Gemini API?
             </Text>
             <View style={styles.consentActions}>

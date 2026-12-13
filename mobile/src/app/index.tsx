@@ -343,40 +343,23 @@ export default function CourseLoginScreen() {
 
             <ScrollView style={styles.modalBody} showsVerticalScrollIndicator>
               <Text style={[styles.modalText, { color: colors.textMuted }]}>
-                Effective Date: November 19, 2026{'
-'}
-                Developer: Ahmet Elibol (Atlas University){'
-'}
-                App Package: com.example.habittribe{'
-'}
+                Effective Date: November 19, 2026{'\n'}
+                Developer: Ahmet Elibol (Atlas University){'\n'}
+                App Package: com.example.habittribe{'\n'}
                 Contact: 220504015@stu.atlas.edu.tr
-                {'
-
-'}
-                1. Overview{'
-'}
+                {'\n\n'}
+                1. Overview{'\n'}
                 HabitTribe is a study habit and streak tracking mobile and web application. This Privacy Policy explains what information the app collects, how it is used, and how third-party services process it.
-                {'
-
-'}
-                2. Information We Collect{'
-'}
-                • Account Information: Your e-mail address used to send a one-time 4-digit verification code for passwordless login.{'
-'}
-                • Habit and Streak Records: Habit titles, daily check-in history, streak counts, and reminder schedules that you create in the app.{'
-'}
+                {'\n\n'}
+                2. Information We Collect{'\n'}
+                • Account Information: Your e-mail address used to send a one-time 4-digit verification code for passwordless login.{'\n'}
+                • Habit and Streak Records: Habit titles, daily check-in history, streak counts, and reminder schedules that you create in the app.{'\n'}
                 • AI Coach Messages: Questions you submit to the HabitTribe AI Coach feature.
-                {'
-
-'}
-                3. Third-Party LLM Processing (Google Gemini API){'
-'}
+                {'\n\n'}
+                3. Third-Party LLM Processing (Google Gemini API){'\n'}
                 When you use the HabitTribe AI Coach, your chat question along with a summary of your recorded habit titles and streak counts are sent over HTTPS to Google Gemini API (gemini-2.5-flash) to generate personalized study advice. Your messages are never sold or used for advertising.
-                {'
-
-'}
-                4. Data Storage, Privacy & Account Deletion{'
-'}
+                {'\n\n'}
+                4. Data Storage, Privacy & Account Deletion{'\n'}
                 Other Tribe members never see your real name or e-mail address; only anonymized member identifiers and progress counts are shown. You can permanently delete your account and all stored data at any time from Profile → Delete Account.
               </Text>
             </ScrollView>
