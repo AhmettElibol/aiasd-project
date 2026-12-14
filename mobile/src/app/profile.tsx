@@ -876,6 +876,11 @@ export default function ProfileScreen() {
           </>
         )}
       </TouchableOpacity>
+      <View style={{ alignItems: 'center', marginTop: 18, marginBottom: 6 }}>
+        <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '700' }}>
+          HabitTribe v1.0.5
+        </Text>
+      </View>
     </ScrollView>
   );
 }
