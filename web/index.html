@@ -3,94 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HabitTribe — Web Client</title>
+  <title>HabitTribe ? Web Client</title>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --primary: #6366f1; --green: #10b981; --red: #ef4444; }
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --primary: #6366f1; --green: #10b981; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
     .wrap { max-width: 820px; margin: 0 auto; display: grid; gap: 16px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
     h1, h2, h3 { margin: 0 0 10px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    input { flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a; color: var(--text); }
-    button { padding: 10px 16px; border-radius: 10px; border: none; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; }
+    input { flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+    button { padding: 10px 16px; border-radius: 10px; border: none; background: var(--primary); color: #fff; font-weight: 600; cursor: pointer; }
     button.green { background: var(--green); }
-    button.danger { background: var(--red); }
-    button.ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
-    .habit { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
-    .badge { font-size: 12px; color: #fbbf24; font-weight: 700; }
+    button.secondary { background: #334155; }
+    .habit { display: flex; justify-content: space-between; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; background: var(--bg); }
+    .badge { font-size: 12px; color: var(--muted); }
     .muted { color: var(--muted); font-size: 13px; }
-    .ai-box { margin-top: 10px; padding: 12px; border-radius: 10px; background: rgba(99,102,241,0.14); border: 1px solid rgba(99,102,241,0.35); }
-    .ai-label { font-size: 11px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; margin-bottom: 4px; }
-    .err { color: #f87171; font-size: 13px; margin-top: 6px; }
-    .ok { color: #34d399; font-size: 13px; margin-top: 6px; }
-    a { color: #818cf8; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <!-- serves: REQ-001, REQ-002, REQ-003, REQ-004, REQ-009 -->
   <div class="wrap">
-    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-      <div>
-        <h1>HabitTribe Web Client</h1>
-        <div class="muted" id="user-status">Not signed in</div>
-      </div>
-      <div class="row">
-        <a href="/privacy" target="_blank" rel="noopener noreferrer" class="muted">Privacy Policy</a>
-        <button class="ghost" id="logout-btn" style="display:none;" onclick="logout()">Sign Out</button>
-        <button class="danger" id="delete-btn" style="display:none;" onclick="deleteAccount()">Delete Account</button>
-      </div>
+    <div class="card">
+      <h1>HabitTribe ? Web Client</h1>
+      <div class="muted">Cross-platform habit tracking synchronized with your HabitTribe account</div>
     </div>
 
     <div class="card" id="auth-card">
-      <h3>1. Sign In (4-Digit E-mail Verification Code)</h3>
+      <h2>Sign In</h2>
       <div class="row">
-        <input type="email" id="email-input" placeholder="student@atlas.edu.tr" />
+        <input id="email" type="email" placeholder="you@example.com" />
         <button onclick="sendCode()">Send Code</button>
-        <button class="ghost" onclick="demoLogin()">Demo Login</button>
+        <button class="secondary" onclick="demoLogin()">Demo Login</button>
       </div>
-      <div class="row" style="margin-top:8px;">
-        <input type="text" id="code-input" placeholder="4-digit code" maxlength="4" />
+      <div class="row" id="code-row" style="margin-top: 10px;">
+        <input id="code" type="text" placeholder="6-digit verification code" />
         <button class="green" onclick="verifyCode()">Verify &amp; Sign In</button>
       </div>
-      <div class="muted" style="margin-top:8px;">By signing in, you agree to our <a href="/privacy" target="_blank" rel="noopener noreferrer">Full Privacy Policy</a>.</div>
-      <div class="err" id="auth-err"></div>
-      <div class="ok" id="auth-ok"></div>
+      <div id="auth-msg" class="muted" style="margin-top: 8px;"></div>
     </div>
 
-    <div id="app-sections" style="display:none;gap:16px;">
+    <div id="app-section" class="hidden" style="display: none; gap: 16px;">
       <div class="card">
-        <h3>2. Habits &amp; Daily Check-In</h3>
-        <form id="habit-form" class="row">
-          <input type="text" id="title" placeholder="New habit title (e.g. 30 Min Study)" required />
-          <button type="submit">Create Habit</button>
-        </form>
-        <div id="result" class="muted" style="margin-top:6px;"></div>
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <h2 id="user-greeting">My Habits</h2>
+            <div id="user-email" class="muted"></div>
+          </div>
+          <button class="secondary" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Progress Overview</h3>
+        <div class="row" id="stats-row" style="justify-content: space-between;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Habits</h3>
+        <div class="row">
+          <input id="new-habit" type="text" placeholder="New habit title (e.g. Drink 2L water)" />
+          <button onclick="createHabit()">Add Habit</button>
+        </div>
         <div id="habit-list"></div>
       </div>
 
       <div class="card">
-        <h3>3. Streak &amp; Progress Stats</h3>
-        <div class="row" id="stats-row">
-          <div class="muted">Loading stats...</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>4. AI Habit Coach</h3>
-        <div class="muted" style="margin-bottom:8px;">Your question and habit summary are sent to Google Gemini API to generate personalized advice.</div>
+        <h3>AI Habit Coach</h3>
         <div class="row">
-          <input type="text" id="chat-input" placeholder="Ask the AI coach about your streaks..." />
-          <button onclick="askCoach()">Send</button>
+          <input id="chat-input" type="text" placeholder="Ask your coach for a micro-habit tip..." />
+          <button onclick="askCoach()">Ask Coach</button>
         </div>
-        <div id="chat-output"></div>
+        <div id="chat-output" style="margin-top: 10px;"></div>
       </div>
     </div>
   </div>
 
   <script>
     let token = localStorage.getItem('ht_token') || '';
-    let userEmail = localStorage.getItem('ht_email') || '';
+    let currentUser = null;
 
     function headers() {
       const h = { 'Content-Type': 'application/json' };
@@ -98,134 +89,177 @@
       return h;
     }
 
-    function updateAuthUI() {
-      const signedIn = Boolean(token);
-      document.getElementById('user-status').innerText = signedIn ? 'Signed in as ' + userEmail : 'Not signed in';
-      document.getElementById('logout-btn').style.display = signedIn ? 'inline-block' : 'none';
-      document.getElementById('delete-btn').style.display = signedIn ? 'inline-block' : 'none';
-      document.getElementById('auth-card').style.display = signedIn ? 'none' : 'block';
-      document.getElementById('app-sections').style.display = signedIn ? 'grid' : 'none';
-      if (!signedIn) {
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setLoggedInUI(isLoggedIn) {
+      const authCard = document.getElementById('auth-card');
+      const appSec = document.getElementById('app-section');
+      if (isLoggedIn) {
+        authCard.style.display = 'none';
+        appSec.classList.remove('hidden');
+        appSec.style.display = 'grid';
+      } else {
+        authCard.style.display = 'block';
+        appSec.classList.add('hidden');
+        appSec.style.display = 'none';
         document.getElementById('habit-list').innerHTML = '';
         document.getElementById('stats-row').innerHTML = '';
-        document.getElementById('chat-output').innerHTML = '';
       }
     }
 
-    async function logout() {
-      if (token) {
-        try { await fetch('/auth/logout', { method: 'POST', headers: headers() }); } catch (e) {}
+    async function sendCode() {
+      const email = document.getElementById('email').value.trim();
+      if (!email) return;
+      const msgEl = document.getElementById('auth-msg');
+      msgEl.textContent = 'Sending verification code...';
+      try {
+        const res = await fetch('/auth/send-code', {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          msgEl.textContent = 'Verification code sent! Please check your e-mail inbox.';
+        } else {
+          msgEl.textContent = data.detail || 'Could not send verification code.';
+        }
+      } catch (e) {
+        msgEl.textContent = 'Network error while sending code.';
       }
-      token = '';
-      userEmail = '';
-      localStorage.removeItem('ht_token');
-      localStorage.removeItem('ht_email');
-      updateAuthUI();
     }
 
-    async function deleteAccount() {
-      if (!token) return;
-      if (!confirm('Are you sure you want to permanently delete your account and all habits?')) return;
-      const res = await fetch('/auth/account', { method: 'DELETE', headers: headers() });
-      if (res.ok) {
-        await logout();
-        document.getElementById('auth-ok').innerText = 'Your account and all data have been permanently deleted.';
+    async function verifyCode() {
+      const email = document.getElementById('email').value.trim();
+      const code = document.getElementById('code').value.trim();
+      if (!email || !code) return;
+      const msgEl = document.getElementById('auth-msg');
+      try {
+        const res = await fetch('/auth/token', {
+          method: 'POST',
+          headers: headers(),
+          body: JSON.stringify({ email, code })
+        });
+        const data = await res.json();
+        if (res.ok && data.token) {
+          token = data.token;
+          localStorage.setItem('ht_token', token);
+          msgEl.textContent = '';
+          await loadDashboard();
+        } else {
+          msgEl.textContent = data.detail || 'Invalid verification code.';
+        }
+      } catch (e) {
+        msgEl.textContent = 'Sign-in failed.';
       }
     }
 
     async function demoLogin() {
-      document.getElementById('auth-err').innerText = '';
-      document.getElementById('auth-ok').innerText = '';
-      const res = await fetch('/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
-      const data = await res.json();
-      if (!res.ok) { document.getElementById('auth-err').innerText = data.detail || 'Demo login failed'; return; }
-      token = data.access_token || data.token;
-      userEmail = data.email || 'habittribe.destek@gmail.com';
-      localStorage.setItem('ht_token', token);
-      localStorage.setItem('ht_email', userEmail);
-      updateAuthUI();
-      loadAll();
+      const msgEl = document.getElementById('auth-msg');
+      msgEl.textContent = 'Signing in to demo account...';
+      try {
+        const res = await fetch('/auth/demo', { method: 'POST', headers: headers() });
+        const data = await res.json();
+        if (res.ok && data.token) {
+          token = data.token;
+          localStorage.setItem('ht_token', token);
+          msgEl.textContent = '';
+          await loadDashboard();
+        } else {
+          msgEl.textContent = data.detail || 'Demo sign-in unavailable.';
+        }
+      } catch (e) {
+        msgEl.textContent = 'Demo sign-in failed.';
+      }
     }
 
-    async function sendCode() {
-      const email = document.getElementById('email-input').value.trim();
-      document.getElementById('auth-err').innerText = '';
-      document.getElementById('auth-ok').innerText = '';
-      const res = await fetch('/auth/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
-      const data = await res.json();
-      if (!res.ok) { document.getElementById('auth-err').innerText = data.detail || 'Error sending code'; return; }
-      document.getElementById('auth-ok').innerText = 'Verification code sent! Please check your e-mail inbox.';
+    function logout() {
+      token = '';
+      currentUser = null;
+      localStorage.removeItem('ht_token');
+      setLoggedInUI(false);
     }
 
-    async function verifyCode() {
-      const email = document.getElementById('email-input').value.trim();
-      const code = document.getElementById('code-input').value.trim();
-      document.getElementById('auth-err').innerText = '';
-      document.getElementById('auth-ok').innerText = '';
-      const res = await fetch('/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, code }) });
-      const data = await res.json();
-      if (!res.ok) { document.getElementById('auth-err').innerText = data.detail || 'Invalid verification code'; return; }
-      token = data.access_token;
-      userEmail = email;
-      localStorage.setItem('ht_token', token);
-      localStorage.setItem('ht_email', userEmail);
-      updateAuthUI();
-      loadAll();
-    }
-
-    document.getElementById('habit-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!token) return;
-      const title = document.getElementById('title').value.trim();
-      if (!title) return;
-      const res = await fetch('/habits', { method: 'POST', headers: headers(), body: JSON.stringify({ title }) });
-      const data = await res.json();
-      document.getElementById('title').value = '';
-      document.getElementById('result').innerText = res.ok ? 'Saved: ' + data.title : (data.detail || 'Error');
-      loadAll();
-    });
-
-    async function checkIn(id) {
-      if (!token) return;
-      await fetch('/habits/' + id + '/check-in', { method: 'POST', headers: headers() });
-      loadAll();
-    }
-
-    async function loadAll() {
-      if (!token) return;
+    async function loadDashboard() {
+      if (!token) {
+        setLoggedInUI(false);
+        return;
+      }
       try {
         const meRes = await fetch('/auth/me', { headers: headers() });
-        if (meRes.status === 401) {
-          await logout();
+        if (!meRes.ok) {
+          logout();
           return;
         }
+        currentUser = await meRes.json();
+        document.getElementById('user-greeting').textContent =
+          'Welcome, ' + (currentUser.full_name || currentUser.username || 'Member');
+        document.getElementById('user-email').textContent = currentUser.email || '';
+        setLoggedInUI(true);
+
         const [hRes, sRes] = await Promise.all([
           fetch('/habits', { headers: headers() }),
           fetch('/stats', { headers: headers() })
         ]);
+
         if (hRes.ok) {
           const habits = await hRes.json();
           const list = Array.isArray(habits) ? habits : (habits.habits || []);
-          document.getElementById('habit-list').innerHTML = list.map(h => 
-            <div class="habit">
-              <div>
-                <strong></strong>
-                <div class="badge">🔥  day streak</div>
-              </div>
-              <button class="green" onclick="checkIn()"></button>
-            </div>
-          ).join('');
+          document.getElementById('habit-list').innerHTML = list.map(function (h) {
+            return (
+              '<div class="habit">' +
+                '<div>' +
+                  '<strong>' + escapeHtml(h.title) + '</strong>' +
+                  '<div class="badge">' + (h.streak || 0) + ' day streak</div>' +
+                '</div>' +
+                '<button class="green" onclick="checkIn(' + Number(h.id) + ')">Check In</button>' +
+              '</div>'
+            );
+          }).join('');
         }
+
         if (sRes.ok) {
           const s = await sRes.json();
-          document.getElementById('stats-row').innerHTML = 
-            <div><strong>Total Completed:</strong> </div>
-            <div><strong>Active Streak:</strong> 🔥  days</div>
-            <div><strong>Longest Streak:</strong> 🏆  days</div>
-            <div><strong>Success Rate:</strong> %</div>
-          ;
+          document.getElementById('stats-row').innerHTML =
+            '<div><strong>Total Completed:</strong> ' + (s.total_completed || 0) + '</div>' +
+            '<div><strong>Active Streak:</strong> ' + (s.active_streak || 0) + ' days</div>' +
+            '<div><strong>Longest Streak:</strong> ' + (s.longest_streak || 0) + ' days</div>' +
+            '<div><strong>Success Rate:</strong> ' + (s.success_rate || 0) + '%</div>';
         }
-      } catch (err) {}
+      } catch (err) {
+        logout();
+      }
+    }
+
+    async function createHabit() {
+      if (!token) return;
+      const input = document.getElementById('new-habit');
+      const title = input.value.trim();
+      if (!title) return;
+      const res = await fetch('/habits', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ title })
+      });
+      if (res.ok) {
+        input.value = '';
+        await loadDashboard();
+      }
+    }
+
+    async function checkIn(habitId) {
+      if (!token) return;
+      await fetch('/habits/' + habitId + '/checkin', {
+        method: 'POST',
+        headers: headers()
+      });
+      await loadDashboard();
     }
 
     async function reportAnswer(question, answer) {
@@ -243,25 +277,24 @@
       if (!msg) return;
       const out = document.getElementById('chat-output');
       out.innerHTML = '<div class="muted" style="margin-top:8px;">Thinking...</div>';
-      const res = await fetch('/chat', { method: 'POST', headers: headers(), body: JSON.stringify({ message: msg }) });
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ message: msg })
+      });
       const data = await res.json();
-      if (!res.ok) {
-        out.innerHTML = <div class="err"></div>;
-        return;
-      }
-      const safeQ = msg.replace(/"/g, '&quot;');
-      const safeA = String(data.answer || '').replace(/"/g, '&quot;');
-      out.innerHTML = 
-        <div class="ai-box">
-          <div class="ai-label">AI-Generated Content (/20 left today)</div>
-          <div></div>
-          <button class="ghost" style="margin-top:8px;padding:4px 10px;font-size:12px;" onclick="reportAnswer('', '')">Report</button>
-        </div>
-      ;
+      const reply = data.reply || data.response || data.detail || 'No response.';
+      out.innerHTML =
+        '<div class="habit" style="align-items:flex-start; gap:12px;">' +
+          '<div style="flex:1; white-space:pre-wrap;">' + escapeHtml(reply) + '</div>' +
+          '<button class="secondary" onclick="reportAnswer(' +
+            JSON.stringify(msg).replace(/"/g, '&quot;') + ', ' +
+            JSON.stringify(reply).replace(/"/g, '&quot;') +
+          ')">Report</button>' +
+        '</div>';
     }
 
-    updateAuthUI();
-    loadAll();
+    loadDashboard();
   </script>
 </body>
 </html>
