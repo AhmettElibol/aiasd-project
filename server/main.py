@@ -1664,8 +1664,7 @@ def get_tribe_invite_info(user: str = Depends(optional_user)):
             (user, today),
         ).fetchall()
     senders = [
-        (c["username"] or c["full_name"] or c["sender_email"].split("@")[0])
-        for c in cheers
+        f"Tribe Member #{i}" for i, _ in enumerate(cheers, start=1)
     ]
     return {
         "invite_code": code,
@@ -1705,7 +1704,7 @@ def join_tribe_by_code(data: dict | None = None, user: str = Depends(optional_us
             "INSERT OR IGNORE INTO tribe_memberships (user_email, peer_email, created_at) VALUES (?, ?, ?)",
             (peer_email, user, now_iso),
         )
-        peer_name = target["username"] or target["full_name"] or peer_email.split("@")[0]
+        peer_name = "Tribe Member"
 
     return {"status": "joined", "peer_name": peer_name}
 
