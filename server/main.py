@@ -38,7 +38,6 @@ def _brevo_course_deliver(email: str, code: str) -> None:
     sender_email = (
         os.getenv("SENDER_EMAIL")
         or os.getenv("SMTP_FROM")
-        or "habittribe.destek@gmail.com"
     ).strip()
 
     payload = json.dumps({
