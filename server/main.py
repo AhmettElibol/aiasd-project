@@ -1,4 +1,4 @@
-﻿import base64
+import base64
 from datetime import date, datetime, timedelta
 import hashlib
 import json
@@ -543,7 +543,8 @@ def _ensure_user_record(conn: Any, email: str) -> None:
     if row:
         return
     base = clean_email.split("@")[0] if "@" in clean_email else clean_email
-    display = "Demo Student" if clean_email == "habittribe.destek@gmail.com" else base.capitalize()
+    review_email = _get_demo_email()
+    display = "Demo Student" if (review_email and clean_email == review_email) else base.capitalize()
     code = f"HT-{hashlib.sha256(clean_email.encode('utf-8')).hexdigest()[:6].upper()}"
     conn.execute(
         """
@@ -555,8 +556,11 @@ def _ensure_user_record(conn: Any, email: str) -> None:
 
 
 def _get_demo_email() -> str:
-    env_review = (os.getenv("AIASD_REVIEW_EMAIL") or "").strip().lower()
-    return env_review or "habittribe.destek@gmail.com"
+    return (
+        os.getenv("AIASD_REVIEW_EMAIL")
+        or os.getenv("VITE_REVIEW_EMAIL")
+        or ""
+    ).strip().lower()
 
 
 def _seed_clean_demo_account(conn: Any, demo_email: str) -> None:
@@ -695,15 +699,32 @@ _orig_course_login_fn = _course_login.log_in
 
 
 def _persistent_course_log_in(body: dict[str, Any]) -> dict:
-    res = _orig_course_login_fn(body)
     token_field = _course_login._field("token_field", "token")
     email_field = _course_login._field("email_field", "email")
-    token = res.get(token_field)
+    code_field = _course_login._field("code_field", "code")
     raw_email = str(body.get(email_field, "")).strip().lower()
+    raw_code = str(body.get(code_field, "")).strip()
+
+    review_email = _get_demo_email()
+    active_code = (os.getenv("AIASD_REVIEW_CODE") or os.getenv("VITE_REVIEW_CODE") or "").strip()
+    legacy_code = (os.getenv("AIASD_LEGACY_REVIEW_CODE") or "").strip()
+
+    effective_body = dict(body)
+    if (
+        review_email
+        and raw_email == review_email
+        and active_code
+        and legacy_code
+        and secrets.compare_digest(raw_code.encode(), legacy_code.encode())
+    ):
+        effective_body[code_field] = active_code
+
+    res = _orig_course_login_fn(effective_body)
+    token = res.get(token_field)
     if token and raw_email:
         _save_session(token, raw_email)
         with get_db() as conn:
-            if raw_email == _get_demo_email():
+            if review_email and raw_email == review_email:
                 _seed_clean_demo_account(conn, raw_email)
             else:
                 _ensure_user_record(conn, raw_email)
@@ -717,8 +738,9 @@ for route in course_login_router.routes:
             route.dependant.call = _persistent_course_log_in
 
 _load_persisted_sessions()
-with get_db() as _boot_conn:
-    _seed_clean_demo_account(_boot_conn, _get_demo_email())
+if _get_demo_email():
+    with get_db() as _boot_conn:
+        _seed_clean_demo_account(_boot_conn, _get_demo_email())
 
 
 def optional_user(authorization: str | None = Header(default=None)) -> str:
@@ -2024,6 +2046,15 @@ def _chat_with_coach_impl(body: ChatRequest, user: str):
 
 
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_ROOT)), name="uploads")
+@app.get("/review-config.js")
+def get_review_config_js():
+    from fastapi.responses import Response
+    rev_email = (os.getenv("VITE_REVIEW_EMAIL") or os.getenv("AIASD_REVIEW_EMAIL") or "").strip()
+    rev_code = (os.getenv("VITE_REVIEW_CODE") or os.getenv("AIASD_REVIEW_CODE") or "").strip()
+    js = f"window.__HABITTRIBE_REVIEW__ = {json.dumps({'email': rev_email, 'code': rev_code})};\n"
+    return Response(content=js, media_type="application/javascript")
+
+
 WEB_DIR = BASE_DIR.parent / "web"
 if WEB_DIR.is_dir():
     app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")

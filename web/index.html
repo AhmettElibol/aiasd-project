@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HabitTribe ? Web Client</title>
+  <title>HabitTribe - Web Client</title>
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --primary: #6366f1; --green: #10b981; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
@@ -21,11 +21,12 @@
     .muted { color: var(--muted); font-size: 13px; }
     .hidden { display: none; }
   </style>
+  <script src="/review-config.js"></script>
 </head>
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>HabitTribe ? Web Client</h1>
+      <h1>HabitTribe - Web Client</h1>
       <div class="muted">Cross-platform habit tracking synchronized with your HabitTribe account</div>
     </div>
 
@@ -34,10 +35,10 @@
       <div class="row">
         <input id="email" type="email" placeholder="you@example.com" />
         <button onclick="sendCode()">Send Code</button>
-        <button class="secondary" onclick="demoLogin()">Demo Login</button>
+        <button id="demo-btn" class="secondary" onclick="demoLogin()">Demo</button>
       </div>
       <div class="row" id="code-row" style="margin-top: 10px;">
-        <input id="code" type="text" placeholder="6-digit verification code" />
+        <input id="code" type="text" maxlength="4" placeholder="4-digit verification code" />
         <button class="green" onclick="verifyCode()">Verify &amp; Sign In</button>
       </div>
       <div id="auth-msg" class="muted" style="margin-top: 8px;"></div>
@@ -83,6 +84,14 @@
     let token = localStorage.getItem('ht_token') || '';
     let currentUser = null;
 
+    function getReviewConfig() {
+      const cfg = window.__HABITTRIBE_REVIEW__ || {};
+      return {
+        email: String(cfg.email || '').trim(),
+        code: String(cfg.code || '').trim()
+      };
+    }
+
     function headers() {
       const h = { 'Content-Type': 'application/json' };
       if (token) h['Authorization'] = 'Bearer ' + token;
@@ -113,13 +122,32 @@
       }
     }
 
+    async function completeTokenLogin(email, code) {
+      const res = await fetch('/auth/token', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ email, code })
+      });
+      const data = await res.json();
+      const accessToken = data.access_token || data.token || '';
+      if (res.ok && accessToken) {
+        token = accessToken;
+        localStorage.setItem('ht_token', token);
+        document.getElementById('auth-msg').textContent = '';
+        await loadDashboard();
+        return true;
+      }
+      document.getElementById('auth-msg').textContent = data.detail || 'Invalid verification code.';
+      return false;
+    }
+
     async function sendCode() {
       const email = document.getElementById('email').value.trim();
       if (!email) return;
       const msgEl = document.getElementById('auth-msg');
       msgEl.textContent = 'Sending verification code...';
       try {
-        const res = await fetch('/auth/send-code', {
+        const res = await fetch('/auth/code', {
           method: 'POST',
           headers: headers(),
           body: JSON.stringify({ email })
@@ -139,41 +167,23 @@
       const email = document.getElementById('email').value.trim();
       const code = document.getElementById('code').value.trim();
       if (!email || !code) return;
-      const msgEl = document.getElementById('auth-msg');
       try {
-        const res = await fetch('/auth/token', {
-          method: 'POST',
-          headers: headers(),
-          body: JSON.stringify({ email, code })
-        });
-        const data = await res.json();
-        if (res.ok && data.token) {
-          token = data.token;
-          localStorage.setItem('ht_token', token);
-          msgEl.textContent = '';
-          await loadDashboard();
-        } else {
-          msgEl.textContent = data.detail || 'Invalid verification code.';
-        }
+        await completeTokenLogin(email, code);
       } catch (e) {
-        msgEl.textContent = 'Sign-in failed.';
+        document.getElementById('auth-msg').textContent = 'Sign-in failed.';
       }
     }
 
     async function demoLogin() {
       const msgEl = document.getElementById('auth-msg');
+      const { email, code } = getReviewConfig();
+      if (!email || !code) {
+        msgEl.textContent = 'Demo review account is not configured in build settings.';
+        return;
+      }
       msgEl.textContent = 'Signing in to demo account...';
       try {
-        const res = await fetch('/auth/demo', { method: 'POST', headers: headers() });
-        const data = await res.json();
-        if (res.ok && data.token) {
-          token = data.token;
-          localStorage.setItem('ht_token', token);
-          msgEl.textContent = '';
-          await loadDashboard();
-        } else {
-          msgEl.textContent = data.detail || 'Demo sign-in unavailable.';
-        }
+        await completeTokenLogin(email, code);
       } catch (e) {
         msgEl.textContent = 'Demo sign-in failed.';
       }
