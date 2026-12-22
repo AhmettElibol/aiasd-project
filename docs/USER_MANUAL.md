@@ -1,31 +1,53 @@
-ï»¿# HabitTribe â€” User Manual (v1.0.5)
+# HabitTribe — User Manual
+
+**Version:** 1.0.5 (Huawei AppGallery Release)  
+**App ID:** 119899749  
+**Live Web Client:** https://aiasd-project-hlx6.onrender.com  
 
 ## 1. Overview
-HabitTribe is an AI-assisted habit tracking and social accountability application available on Android (Huawei AppGallery) and Web. It allows users to create daily/weekly habits, log check-ins, track streaks and XP, consult an AI Habit Coach, and share progress within an anonymized Tribe group.
+HabitTribe is a Social Habit & Focus Tracking Platform designed to help students build and maintain daily habits. Users can create daily goals, track streaks, and receive personalized insights from the HabitTribe AI Coach.
 
-## 2. Getting Started & Authentication
-1. **Mobile Installation:** Download and install **HabitTribe (v1.0.5)** from Huawei AppGallery or the Open Testing channel.
-2. **Web Client Access:** Open the HabitTribe web portal and ensure the backend API endpoint is reachable.
-3. **Demo Login (Recommended for Review):** Tap the **Demo** button on the sign-in screen to log in immediately without entering personal credentials or emails.
-4. **Email / Session Token Login:** Enter your registered email address and paste your active session token when prompted, or use the **Sync** button to synchronize state across mobile and web clients.
+## 2. Installation
+1. Open **Huawei AppGallery** on your Android device.
+2. Search for **HabitTribe**.
+3. Verify the version is **v1.0.5**.
+4. Tap **Install** and open the app from your home screen.
 
-## 3. Core Features
-### 3.1 Habit Management & Daily Check-Ins (REQ-001, REQ-002)
-- Tap **+ New Habit** to define a habit title, frequency (daily/weekly), and target goal.
-- Tap the check-in button beside any habit to mark it completed for the day, incrementing your active streak and earning XP.
+## 3. Getting Started & Login (REQ-001)
+HabitTribe uses passwordless authentication—no passwords are stored.
+- **E-mail Sign Up / Login:** Enter your e-mail address to receive a 4-digit verification code. The code arrives within one minute and remains valid for 10 minutes. Expired or incorrect codes are rejected with an error message.
+- **Demo Mode:** Tap the **Demo** button on the login screen to explore the app immediately with sample data.
 
-### 3.2 Progress Analytics & Streaks (REQ-003)
-- Open the **Statistics** tab to view completion rates, active streaks, longest streak records, and weekly consistency summaries.
+## 4. Core Features
 
-### 3.3 AI Habit Coach & Content Reporting (REQ-004)
-- Navigate to the **AI Coach** tab and accept the privacy disclosure on first use.
-- Enter a habit-building question or request a personalized micro-habit routine.
-- Use the **Report** button on any AI response to flag inaccurate or inappropriate generated content.
+### 4.1 Creating a Daily Habit Goal (REQ-002)
+1. Navigate to your habit list on the home screen.
+2. Tap the **Add Habit** button.
+3. Enter a valid goal title (e.g., "Read 20 pages").
+4. Tap **Save**. The new habit immediately appears in your active habit list.
 
-### 3.4 Community Tribe & Privacy Controls (REQ-005)
-- Open the **Profile** tab to view your Tribe invite code and anonymized member progress (`Tribe Member #1`â€“`#4`).
-- Review the **Privacy Policy** link or use **Delete Account** at the bottom of the Profile screen to permanently remove account data.
+### 4.2 Completing Habits & Streaks (REQ-003)
+1. Find an unfinished daily habit on your list.
+2. Tap **Completed**.
+3. The habit status changes to completed and your current **streak** increases by **+1** for that day.
 
-## 4. Known Limitations
-- **Offline AI Coach:** AI Coach responses require an active internet connection and are not cached offline.
-- **Push Notifications:** Reminder notifications currently rely on local device scheduling rather than server-side HMS/FCM push delivery.
+### 4.3 Mobile Usability (REQ-006)
+All mobile screens are optimized for standard phone widths (~390 px) with no horizontal scrolling, ensuring all text is readable and all buttons are easily reachable.
+
+### 4.4 Data Persistence (REQ-008)
+All habit history and streak statistics are stored securely on the backend. Logging out and logging back in (or switching sessions/devices) restores all recorded data accurately.
+
+## 5. HabitTribe AI Coach (REQ-009)
+- Open the **AI Coach** tab to chat with your personal habit assistant.
+- The AI Coach answers questions and provides weekly routine suggestions based solely on your own habit and streak data.
+- **Daily Limit:** Each user can send up to **20 messages per day** (requests beyond this limit receive HTTP 429).
+- **Safety & Reporting:** Every AI message includes a **Report** button so users can flag inappropriate or inaccurate responses immediately.
+
+## 6. Account Deletion
+To permanently delete your account and associated data:
+1. Open **Settings / Profile** inside the app.
+2. Tap **Delete Account**.
+3. Confirm the action to remove your account.
+
+## 7. Known Limitations
+- An active internet connection is required for real-time data synchronization and AI Habit Coach responses.
